@@ -277,28 +277,39 @@ window.OP2210.Audio = (function () {
     }
   }
 
-  function playTone(freq, duration, type, volume, delay, endFreq) {
+  /* Tom macio e aveludado (sem ondas ásperas/quadradas/serra) com envio opcional para eco */
+  function playTone(freq, duration, type, volume, delay, endFreq, echoSend) {
     if (muted) return;
     const c = ensureContext();
     if (!c || !masterGain) return;
     const now = c.currentTime + (delay || 0);
     const osc = c.createOscillator();
+    const lp = c.createBiquadFilter();
     const g = c.createGain();
-    osc.type = type || 'sine';
+    osc.type = type === 'triangle' ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(freq, now);
     if (endFreq) {
-      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(24, endFreq), now + duration);
     }
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(type === 'triangle' ? 980 : 1850, now);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(volume || 0.14, now + 0.015);
+    g.gain.linearRampToValueAtTime(volume || 0.08, now + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(g);
+    osc.connect(lp);
+    lp.connect(g);
     g.connect(masterGain);
+    if (echoSend && delayInput) {
+      const send = c.createGain();
+      send.gain.value = echoSend;
+      g.connect(send);
+      send.connect(delayInput);
+    }
     osc.start(now);
-    osc.stop(now + duration + 0.03);
+    osc.stop(now + duration + 0.04);
   }
 
-  function playNoiseBurst(duration, freq, volume, q) {
+  function playNoiseBurst(duration, freq, volume, q, echoSend) {
     if (muted) return;
     const c = ensureContext();
     if (!c || !masterGain) return;
@@ -313,104 +324,110 @@ window.OP2210.Audio = (function () {
 
     const filter = c.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = freq || 1400;
-    filter.Q.value = q || 2.5;
+    filter.frequency.value = freq || 760;
+    filter.Q.value = q || 1.1;
 
     const g = c.createGain();
     const now = c.currentTime;
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(volume || 0.05, now + 0.01);
+    g.gain.linearRampToValueAtTime(volume || 0.025, now + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     src.connect(filter);
     filter.connect(g);
     g.connect(masterGain);
+    if (echoSend && delayInput) {
+      const send = c.createGain();
+      send.gain.value = echoSend;
+      g.connect(send);
+      send.connect(delayInput);
+    }
     src.start(now);
-    src.stop(now + duration + 0.02);
+    src.stop(now + duration + 0.03);
   }
 
   function playKey() {
     playButton('key');
   }
 
-  /* Sons mecânicos/táteis estilo terminal de investigação */
+  /* Design sonoro cinematográfico moderno — vidro escuro, feltro e eco sutil (zero som retrô!) */
   function playButton(kind) {
     if (muted) return;
     const nowMs = Date.now();
-    // Evita duplo clique caso o handler global e o local disparem juntos
-    if (nowMs - lastClickTime < 55) return;
+    if (nowMs - lastClickTime < 65) return;
     lastClickTime = nowMs;
 
     const k = kind || 'key';
     if (k === 'primary') {
-      // Fecho metálico pesado + bip curto de confirmação do terminal
-      playNoiseBurst(0.032, 1650, 0.085, 2.2);
-      playTone(175, 0.055, 'triangle', 0.11, 0, 95);
-      playTone(620, 0.048, 'square', 0.022, 0.022, 820);
-      playTone(940, 0.055, 'sine', 0.042, 0.048);
+      // Pulso cinematográfico grave + ressonância misteriosa em Ré menor (afinada com a trilha)
+      playTone(96, 0.19, 'sine', 0.13, 0, 54, 0.12);
+      playTone(293.66, 0.36, 'sine', 0.055, 0.012, 293.66, 0.42);
+      playTone(440.0, 0.42, 'sine', 0.032, 0.032, 440.0, 0.52);
     } else if (k === 'nav') {
-      // Clique duplo seco estilo troca de pasta / seletor tático
-      playNoiseBurst(0.024, 2400, 0.06, 3.0);
-      playTone(320, 0.035, 'triangle', 0.07, 0, 210);
-      playTone(540, 0.035, 'sine', 0.036, 0.036, 610);
+      // Deslize suave de vidro fosco / mudança de sala
+      playNoiseBurst(0.075, 680, 0.022, 0.9, 0.18);
+      playTone(175, 0.11, 'sine', 0.068, 0, 240, 0.25);
     } else if (k === 'toggle') {
-      // Chave metálica de painel policial
-      playNoiseBurst(0.022, 3100, 0.07, 3.6);
-      playTone(480, 0.028, 'triangle', 0.075, 0, 310);
-      playTone(860, 0.024, 'square', 0.018, 0.015);
+      // Detent minimalista e limpo (estilo dial de estúdio)
+      playTone(340, 0.055, 'sine', 0.058, 0, 185, 0.15);
     } else if (k === 'danger') {
-      // Alerta grave curto de ação crítica
-      playNoiseBurst(0.04, 980, 0.075, 1.8);
-      playTone(190, 0.09, 'sawtooth', 0.045, 0, 140);
+      // Queda grave abafada de suspense
+      playTone(104, 0.22, 'sine', 0.12, 0, 52, 0.15);
+      playTone(155.56, 0.24, 'sine', 0.028, 0.015, 138.59, 0.25);
     } else if (k === 'card') {
-      // Alfinete / ficha de evidência sendo manuseada
-      playNoiseBurst(0.038, 1900 + Math.random() * 350, 0.065, 2.4);
-      playTone(260 + Math.random() * 45, 0.048, 'triangle', 0.075, 0, 165);
-      playTone(720, 0.032, 'sine', 0.028, 0.02);
+      // Toque aveludado em dossiê + leve brilho misterioso com eco
+      playNoiseBurst(0.065, 520, 0.024, 0.85, 0.2);
+      playTone(132, 0.12, 'sine', 0.075, 0, 78, 0.16);
+      playTone(587.33, 0.28, 'sine', 0.018, 0.018, 587.33, 0.45);
     } else {
-      // Tecla mecânica de terminal de inteligência
-      const jitter = Math.random() * 340;
-      playNoiseBurst(0.026, 2500 + jitter, 0.068, 3.2);
-      playTone(390 + Math.random() * 65, 0.032, 'triangle', 0.062, 0, 190);
-      playTone(1180 + Math.random() * 140, 0.018, 'square', 0.014, 0.004);
+      // Toque sutil em vidro escuro (micro-variação orgânica)
+      const shift = 0.95 + Math.random() * 0.1;
+      playTone(168 * shift, 0.068, 'sine', 0.062, 0, 96 * shift, 0.14);
+      playTone(1174 * shift, 0.085, 'sine', 0.012, 0.005, 1174 * shift, 0.22);
     }
   }
 
   function playBoot() {
-    playTone(110, 0.5, 'sine', 0.12, 0, 220);
-    playTone(330, 0.16, 'triangle', 0.08, 0.18);
-    playTone(440, 0.22, 'triangle', 0.08, 0.34);
+    playTone(73.42, 0.85, 'sine', 0.13, 0, 110, 0.2);
+    playTone(293.66, 0.55, 'sine', 0.048, 0.18, 293.66, 0.5);
+    playTone(440.0, 0.75, 'sine', 0.038, 0.36, 440.0, 0.6);
   }
 
   function playScan() {
-    playTone(620, 0.14, 'sine', 0.08, 0, 880);
-    playNoiseBurst(0.08, 2800, 0.025, 4);
+    playNoiseBurst(0.18, 920, 0.018, 1.4, 0.35);
+    playTone(293.66, 0.28, 'sine', 0.048, 0, 587.33, 0.45);
   }
 
   function playStamp() {
-    playTone(125, 0.15, 'triangle', 0.22, 0, 48);
-    playNoiseBurst(0.075, 480, 0.09, 1.2);
+    // Carimbo físico pesado e seco sobre papel
+    playTone(88, 0.18, 'sine', 0.22, 0, 38, 0.08);
+    playNoiseBurst(0.085, 360, 0.065, 0.75, 0.1);
   }
 
   function playSuccess() {
-    playTone(440, 0.22, 'triangle', 0.09, 0);
-    playTone(554.37, 0.22, 'triangle', 0.09, 0.09);
-    playTone(659.25, 0.36, 'sine', 0.11, 0.18);
+    // Acorde cinematográfico quente e misterioso (Dm9 -> luz)
+    playTone(293.66, 0.55, 'sine', 0.06, 0, 293.66, 0.55);
+    playTone(349.23, 0.58, 'sine', 0.052, 0.09, 349.23, 0.55);
+    playTone(440.0, 0.72, 'sine', 0.056, 0.18, 440.0, 0.62);
+    playTone(587.33, 0.9, 'sine', 0.04, 0.28, 587.33, 0.7);
   }
 
   function playError() {
-    playTone(210, 0.14, 'sawtooth', 0.06, 0, 175);
-    playTone(170, 0.2, 'sawtooth', 0.06, 0.14, 145);
+    // Pulso escuro e grave (sem buzina ou dente-de-serra irritante!)
+    playTone(138.59, 0.24, 'sine', 0.11, 0, 110, 0.2);
+    playTone(130.81, 0.32, 'sine', 0.08, 0.11, 98, 0.28);
   }
 
   function playConnect() {
-    playTone(520, 0.09, 'triangle', 0.09, 0, 760);
-    playTone(780, 0.18, 'sine', 0.07, 0.05);
+    // Fio dourado tensionado — ressonância cristalina suave
+    playTone(293.66, 0.26, 'sine', 0.058, 0, 440, 0.42);
+    playTone(587.33, 0.48, 'sine', 0.036, 0.06, 587.33, 0.58);
   }
 
   function playRadioBlip() {
-    playNoiseBurst(0.06, 1900, 0.022, 4.5);
-    playTone(1280, 0.045, 'sine', 0.018, 0.02);
+    // Chiado distante sutil de rádio
+    playNoiseBurst(0.08, 1150, 0.014, 2.2, 0.22);
+    playTone(660, 0.06, 'sine', 0.012, 0.018, 660, 0.3);
   }
 
   /* Trilha noir/suspense generativa contínua (sem início nem fim perceptíveis) */
