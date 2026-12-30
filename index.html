@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060a12" />
+  <meta name="description" content="Operação Ponto Farma — Caso 2210. Jogo investigativo narrativo interativo." />
+  <title>OPERAÇÃO PONTO FARMA — CASO 2210</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body class="warmth-0">
+  <!-- Textura sutil de terminal (dissolve com o aquecimento do caso) -->
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="ambient-scanlines" aria-hidden="true"></div>
+
+  <!-- TELA DE ABERTURA / BOOT DO SISTEMA -->
+  <section id="boot-screen" class="boot-screen" aria-label="Inicialização do Terminal">
+    <!-- Cutscene cinematográfica limpa (tela cheia, sem player, sem pausa, sem pular) -->
+    <div id="boot-video-stage" class="boot-video-stage">
+      <video
+        id="intro-video"
+        class="intro-video"
+        src="assets/intro-caso-2210.mp4"
+        playsinline
+        preload="auto"
+        disablepictureinpicture
+        disableremoteplayback
+        controlslist="nodownload noplaybackrate noremoteplayback nofullscreen"
+        aria-label="Abertura da Operação Ponto Farma — Caso 2210"
+      ></video>
+
+      <!-- Disparador minimalista exibido apenas se o navegador exigir clique para liberar o som -->
+      <button type="button" id="intro-start-overlay" class="intro-cutscene-gate" aria-label="Iniciar abertura">
+        <span class="cutscene-gate-ring" aria-hidden="true"></span>
+        <span class="cutscene-gate-text">INICIAR</span>
+      </button>
+    </div>
+
+    <!-- Card de briefing / fallback de texto -->
+    <div id="boot-card" class="boot-card" hidden>
+      <div class="boot-header">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>TERMINAL C.I.I. · NÍVEL 04</span>
+      </div>
+
+      <div id="boot-log" class="boot-log" aria-live="polite"></div>
+
+      <div id="boot-dossier" class="boot-dossier" hidden>
+        <div class="stamp-row">
+          <span class="stamp stamp-confidential">CONFIDENCIAL</span>
+          <span class="stamp stamp-unsolved">NÃO SOLUCIONADO</span>
+        </div>
+
+        <h1 class="boot-title">
+          <span class="boot-eyebrow">OPERAÇÃO 2210</span>
+          CASO: PONTO FARMA
+        </h1>
+
+        <dl class="boot-meta">
+          <div>
+            <dt>STATUS</dt>
+            <dd>NÃO SOLUCIONADO</dd>
+          </div>
+          <div>
+            <dt>CLASSIFICAÇÃO</dt>
+            <dd>CONFIDENCIAL</dd>
+          </div>
+          <div>
+            <dt>REGISTRO</dt>
+            <dd>ANO 2025</dd>
+          </div>
+        </dl>
+
+        <div class="boot-intro-box">
+          <p id="boot-intro-text" class="boot-intro-text"></p>
+          <button type="button" id="boot-skip-type" class="btn-ghost-xs">Mostrar texto completo</button>
+        </div>
+
+        <div class="boot-actions">
+          <button type="button" id="btn-start-case" class="btn btn-primary btn-lg">
+            <span>ACESSAR CENTRAL DO CASO</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" id="btn-boot-audio" class="btn btn-subtle">
+            <span id="boot-audio-label">Áudio: Ativado</span>
+          </button>
+          <button type="button" id="btn-replay-intro-video" class="btn btn-subtle" title="Assistir abertura novamente">
+            <span>↻ Abertura</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHELL PRINCIPAL PERSISTENTE -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Cabeçalho superior compacto -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <button type="button" class="brand-btn" data-nav="hub" aria-label="Voltar à Central">
+          <span class="brand-badge">2210</span>
+          <span class="brand-texts">
+            <span class="brand-title">OP. PONTO FARMA</span>
+            <span id="topbar-subtitle" class="brand-sub">Arquivo confidencial</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="topbar-progress" title="Progresso da investigação">
+          <span class="mono-xs">CASO</span>
+          <strong id="topbar-pct" class="mono-sm">0%</strong>
+        </div>
+
+        <button type="button" id="btn-mute" class="icon-btn" aria-label="Alternar áudio" aria-pressed="false" title="Áudio">
+          <span id="mute-icon" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" id="btn-settings" class="icon-btn" aria-label="Configurações do caso" title="Configurações">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Barra fina de progresso/calor -->
+      <div class="topbar-heat-track" aria-hidden="true">
+        <div id="topbar-heat-fill" class="topbar-heat-fill" style="width: 0%"></div>
+      </div>
+    </header>
+
+    <!-- Navegação lateral (desktop/tablet) / inferior (mobile) -->
+    <nav class="app-nav" aria-label="Navegação principal">
+      <button type="button" class="nav-item" data-nav="hub">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+            <rect x="13" y="3" width="8" height="8" rx="1.5"/>
+            <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+            <rect x="13" y="13" width="8" height="8" rx="1.5"/>
+          </svg>
+        </span>
+        <span class="nav-label">Central</span>
+      </button>
+
+      <button type="button" class="nav-item" data-nav="evidences">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M9 3h6v4l4 8a5 5 0 0 1-4.47 7H9.47A5 5 0 0 1 5 15l4-8V3z"/>
+            <line x1="8" y1="3" x2="16" y2="3"/>
+          </svg>
+        </span>
+        <span class="nav-label">Evidências</span>
+        <span id="nav-ev-count" class="nav-badge">0</span>
+      </button>
+
+      <button type="button" class="nav-item" data-nav="files">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Arquivos</span>
+      </button>
+
+      <button type="button" class="nav-item" data-nav="board">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="6" cy="6" r="2.5"/>
+            <circle cx="18" cy="7" r="2.5"/>
+            <circle cx="12" cy="18" r="2.5"/>
+            <line x1="8.2" y1="7" x2="15.5" y2="7"/>
+            <line x1="7.2" y1="8.2" x2="10.8" y2="15.8"/>
+            <line x1="16.8" y1="9.2" x2="13.2" y2="15.8"/>
+          </svg>
+        </span>
+        <span class="nav-label">Quadro</span>
+      </button>
+
+      <button type="button" class="nav-item" data-nav="report" id="nav-report-btn">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
+            <path d="M14 3v5h5"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+        </span>
+        <span class="nav-label">Relatório</span>
+      </button>
+    </nav>
+
+    <!-- Área de conteúdo dinâmico -->
+    <main id="main-viewport" class="main-viewport" tabindex="-1"></main>
+  </div>
+
+  <!-- MODAL DE EVIDÊNCIA -->
+  <dialog id="evidence-dialog" class="dossier-dialog" closedby="any" aria-labelledby="ev-dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <span id="ev-dialog-code" class="mono-xs accent-text">EVIDÊNCIA</span>
+          <h2 id="ev-dialog-title" class="dialog-title">Detalhes</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="evidence-dialog" aria-label="Fechar janela">✕</button>
+      </div>
+      <div id="ev-dialog-body" class="dialog-body"></div>
+    </div>
+  </dialog>
+
+  <!-- MODAL DE CONFIGURAÇÕES -->
+  <dialog id="settings-dialog" class="dossier-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <span class="mono-xs accent-text">TERMINAL · PREFERÊNCIAS</span>
+          <h2 id="settings-title" class="dialog-title">Configurações do Caso</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="settings-dialog" aria-label="Fechar configurações">✕</button>
+      </div>
+      <div class="dialog-body settings-body">
+        <div class="setting-row">
+          <div>
+            <strong>Áudio do Terminal</strong>
+            <p class="muted-sm">Efeitos discretos, rádio da central e trilha instrumental final.</p>
+          </div>
+          <button type="button" id="setting-toggle-audio" class="btn btn-subtle">Ativado</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Animações Suaves</strong>
+            <p class="muted-sm">Reduzir efeitos de transição, varredura e partículas.</p>
+          </div>
+          <button type="button" id="setting-toggle-motion" class="btn btn-subtle">Padrão</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Rever Abertura</strong>
+            <p class="muted-sm">Exibe novamente o boot e o briefing sem apagar progresso.</p>
+          </div>
+          <button type="button" id="setting-replay-boot" class="btn btn-subtle">Rever</button>
+        </div>
+
+        <div class="setting-row setting-danger">
+          <div>
+            <strong>Reiniciar Investigação</strong>
+            <p class="muted-sm">Apaga todo o progresso salvo neste navegador (evidências e conexões).</p>
+          </div>
+          <button type="button" id="setting-reset-btn" class="btn btn-danger">Reiniciar</button>
+        </div>
+
+        <div id="reset-confirm-box" class="reset-confirm" hidden>
+          <p><strong>Confirmar reinício?</strong> Esta ação limpa o arquivo salvo em <code>localStorage</code>.</p>
+          <div class="btn-row">
+            <button type="button" id="reset-confirm-yes" class="btn btn-danger">Sim, apagar progresso</button>
+            <button type="button" id="reset-confirm-no" class="btn btn-subtle">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL DE SEQUÊNCIA / DESBLOQUEIO (carimbo animado) -->
+  <dialog id="transition-dialog" class="dossier-dialog transition-dialog" aria-live="polite">
+    <div id="transition-body" class="transition-body"></div>
+  </dialog>
+
+  <!-- Região de avisos toast -->
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/chapters.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

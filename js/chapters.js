@@ -1,0 +1,1697 @@
+/* ==========================================================================
+   OPERAÇÃO PONTO FARMA — CASO 2210
+   Implementação completa e jogável dos Capítulos 1 a 7.
+   Todos os estados são persistidos em localStorage via OP2210.State.
+   ========================================================================== */
+
+window.OP2210 = window.OP2210 || {};
+
+window.OP2210.Chapters = (function () {
+  const DATA = window.OP2210.DATA;
+  const State = window.OP2210.State;
+  const Audio = window.OP2210.Audio;
+  const Art = window.OP2210.Art;
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderHeader(chId) {
+    const ch = DATA.CHAPTERS.find(function (c) { return c.id === chId; });
+    const done = State.isChapterCompleted(chId);
+    const warmthNote =
+      chId === 5
+        ? '<div class="warmth-notice"><span>◉</span><span>AQUECIMENTO DO ARQUIVO: 34% — Registros pessoais detectados.</span></div>'
+        : chId === 6
+          ? '<div class="warmth-notice"><span>◉</span><span>AQUECIMENTO DO ARQUIVO: 62% — Vínculo confirmado à distância.</span></div>'
+          : chId === 7
+            ? '<div class="warmth-notice"><span>◉</span><span>AQUECIMENTO DO ARQUIVO: 82% — Reconstrução final prestes a ser liberada.</span></div>'
+            : '';
+
+    const cocoaCallback =
+      chId >= 3 && State.get().evidences.includes('EV-001')
+        ? `<button type="button" class="cocoa-callback" data-open-evidence="EV-001">
+             ${Art.cocoaButterSVG({ size: 18 })}
+             <span>EV-001 · Manteiga de Cacau</span>
+           </button>`
+        : '';
+
+    return `
+      <div class="chapter-topbar">
+        <button type="button" class="btn btn-subtle" data-nav="hub">← Central</button>
+        <div class="btn-row">
+          ${cocoaCallback}
+          <span class="stamp ${done ? 'stamp-ok' : ''}">${done ? 'CONCLUÍDO' : ch.code}</span>
+        </div>
+      </div>
+      ${warmthNote}
+      <div class="page-header">
+        <div>
+          <span class="mono-xs accent-text">${ch.code} · OPERAÇÃO PONTO FARMA</span>
+          <h1 class="page-title">${esc(ch.title)}</h1>
+        </div>
+      </div>
+      <div class="objective-strip">
+        <span aria-hidden="true">◎</span>
+        <div>
+          <strong>Objetivo verificável</strong>
+          <span>${esc(ch.objective)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderHintsBox(hints, level, prefix) {
+    if (!level) return '';
+    const shown = hints.slice(0, level);
+    return `
+      <div class="feedback-box is-hint">
+        <strong class="mono-xs accent-text">${esc(prefix || 'Dicas progressivas')} (${shown.length}/${hints.length})</strong>
+        <ul class="hint-list">
+          ${shown.map(function (h) { return `<li>${esc(h)}</li>`; }).join('')}
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderChapterFooterAction(chId, app) {
+    if (!State.isChapterCompleted(chId)) return '';
+    const next = chId < 7 ? chId + 1 : null;
+    if (!next) {
+      return '';
+    }
+    const nextCh = DATA.CHAPTERS.find(function (c) { return c.id === next; });
+    return `
+      <div class="panel panel-gold" style="margin-top:1rem;">
+        <div class="btn-row" style="justify-content:space-between;">
+          <div>
+            <span class="stamp stamp-ok">ETAPA CONCLUÍDA</span>
+            <p class="muted-sm" style="margin-top:0.35rem;">Próximo arquivo liberado na Central: <strong>${esc(nextCh.code)} — ${esc(nextCh.title)}</strong></p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-subtle" data-nav="hub">Voltar à Central</button>
+            <button type="button" class="btn btn-primary" data-open-chapter="${next}">Abrir ${nextCh.code} →</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ========================================================================
+     CAPÍTULO 1 — IDENTIFICAÇÃO DO LOCAL
+     ======================================================================== */
+  let ch1ActiveDoc = 'DOC-101';
+  let ch1Feedback = null;
+
+  function renderCh1(container, app) {
+    const s = State.get().ch1;
+    const doc = DATA.CH1_DOCS.find(function (d) { return d.id === ch1ActiveDoc; }) || DATA.CH1_DOCS[0];
+    if (!s.inspectedDocs.includes(doc.id)) {
+      s.inspectedDocs.push(doc.id);
+      State.save();
+    }
+
+    const tabsHtml = DATA.CH1_DOCS.map(function (d) {
+      const inspected = s.inspectedDocs.includes(d.id);
+      const isDisc = d.isFalseLead && s.falseLeadDiscarded;
+      return `
+        <button type="button" class="doc-tab ${d.id === ch1ActiveDoc ? 'is-active' : ''} ${isDisc ? 'is-discarded' : ''}" data-ch1-doc="${d.id}">
+          ${inspected ? '<span class="dot-ok" aria-hidden="true"></span>' : ''}
+          <span>${d.code}</span>
+        </button>
+      `;
+    }).join('');
+
+    const photoHtml = doc.hasPhotoFilter
+      ? `
+        <div class="photo-frame">${Art.facadeSVG(s.photoEnhanced)}</div>
+        <div class="btn-row" style="margin-bottom:0.65rem;">
+          <button type="button" class="btn ${s.photoEnhanced ? 'btn-primary' : 'btn-subtle'}" id="ch1-toggle-filter">
+            ${s.photoEnhanced ? 'Filtro de Contraste: ATIVO' : 'Ativar Filtro de Contraste'}
+          </button>
+          <span class="mono-xs muted-sm">${s.photoEnhanced ? 'Letreiro e horário revelados pelo filtro' : 'Ative para revelar o letreiro obscurecido'}</span>
+        </div>
+      `
+      : '';
+
+    const falseLeadActions = doc.isFalseLead
+      ? `
+        <div class="feedback-box ${s.falseLeadDiscarded ? 'is-ok' : 'is-hint'}" style="margin-top:0.85rem;">
+          <strong class="mono-xs">${s.falseLeadDiscarded ? 'PISTA FALSA DESCARTADA' : 'CHECAGEM CRUZADA RECOMENDADA'}</strong>
+          <p style="margin:0.35rem 0 0.6rem;">
+            ${s.falseLeadChecked ? esc(doc.discrepancy) : 'Compare este registro de endereço com o horário do LOG-103 e com a FOTO-102.'}
+          </p>
+          <div class="btn-row">
+            ${!s.falseLeadChecked
+              ? '<button type="button" class="btn btn-primary" id="ch1-cross-check">Comparar com Relatório</button>'
+              : !s.falseLeadDiscarded
+                ? '<button type="button" class="btn btn-danger" id="ch1-discard-lead">Descartar Pista Falsa</button>'
+                : '<span class="stamp stamp-discarded">DESCARTADO</span>'
+            }
+          </div>
+        </div>
+      `
+      : '';
+
+    const candidatesHtml = DATA.CH1_CANDIDATES.map(function (c) {
+      const isDisc = c.id === 'sol_nascente' && s.falseLeadDiscarded;
+      const isSel = s.selectedLocation === c.id;
+      return `
+        <button type="button" class="candidate-card ${isSel ? 'is-selected' : ''} ${isDisc ? 'is-discarded' : ''}" data-ch1-cand="${c.id}" ${s.solved ? 'disabled' : ''}>
+          <div>
+            <strong style="display:block;">${esc(c.name)}</strong>
+            <span class="muted-sm">${esc(c.note)}</span>
+          </div>
+          <span class="stamp ${isDisc ? 'stamp-discarded' : isSel ? '' : 'stamp-unsolved'}">
+            ${isDisc ? 'DESCARTADO' : isSel ? 'SELECIONADO' : 'ANALISAR'}
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      ${renderHeader(1)}
+
+      <div class="panel">
+        <div class="page-header" style="margin-bottom:0.5rem;">
+          <span class="mono-xs accent-text">ARQUIVOS DO LOCAL (${s.inspectedDocs.length}/${DATA.CH1_DOCS.length} inspecionados)</span>
+          <span class="stamp">${doc.stamp}</span>
+        </div>
+
+        <div class="doc-tabs" role="tablist" aria-label="Arquivos do Capítulo 1">${tabsHtml}</div>
+
+        <article class="doc-viewer">
+          <div class="stamp-row">
+            <span class="stamp">${doc.code}</span>
+            <span class="stamp">${esc(doc.type)}</span>
+            ${doc.isFalseLead && s.falseLeadDiscarded ? '<span class="stamp stamp-discarded">PISTA FALSA</span>' : ''}
+          </div>
+          <h3>${esc(doc.title)}</h3>
+          <p class="muted-sm" style="margin-bottom:0.65rem;">${esc(doc.summary)}</p>
+          ${photoHtml}
+          <ul class="doc-lines">
+            ${doc.content.map(function (l) { return `<li>${esc(l)}</li>`; }).join('')}
+          </ul>
+          <p class="mono-xs accent-text" style="margin:0.65rem 0 0;">Pista extraída: ${esc(doc.clueTag)}</p>
+          ${falseLeadActions}
+        </article>
+      </div>
+
+      <div class="panel panel-gold">
+        <span class="mono-xs accent-text">CONFIRMAÇÃO DE LOCAL</span>
+        <h2 class="dialog-title" style="margin-top:0.2rem;">Onde o acontecimento ocorreu?</h2>
+        <p class="muted-sm">Selecione o estabelecimento compatível com todos os registros verificados.</p>
+        <div class="candidate-list">${candidatesHtml}</div>
+
+        <div class="btn-row" style="margin-top:0.9rem;">
+          <button type="button" class="btn btn-primary" id="ch1-confirm-btn" ${s.solved ? 'disabled' : ''}>
+            ${s.solved ? 'Local Confirmado' : 'Confirmar Local'}
+          </button>
+          <button type="button" class="btn btn-subtle" id="ch1-hint-btn" ${s.hintLevel >= DATA.CH1_HINTS.length || s.solved ? 'disabled' : ''}>
+            Pedir Dica (${s.hintLevel}/${DATA.CH1_HINTS.length})
+          </button>
+        </div>
+
+        ${ch1Feedback ? `<div class="feedback-box ${ch1Feedback.type}">${esc(ch1Feedback.text)}</div>` : ''}
+        ${s.solved ? '<div class="feedback-box is-ok"><strong>LOCAL CONFIRMADO: PONTO FARMA.</strong> A cena interna da farmácia foi liberada para exploração no Capítulo 2.</div>' : ''}
+        ${renderHintsBox(DATA.CH1_HINTS, s.hintLevel, 'Dicas de cruzamento')}
+      </div>
+
+      ${renderChapterFooterAction(1, app)}
+    `;
+
+    container.querySelectorAll('[data-ch1-doc]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Audio.playKey();
+        ch1ActiveDoc = btn.dataset.ch1Doc;
+        renderCh1(container, app);
+      });
+    });
+
+    const filterBtn = container.querySelector('#ch1-toggle-filter');
+    if (filterBtn) {
+      filterBtn.addEventListener('click', function () {
+        Audio.playScan();
+        s.photoEnhanced = !s.photoEnhanced;
+        State.save();
+        renderCh1(container, app);
+      });
+    }
+
+    const crossBtn = container.querySelector('#ch1-cross-check');
+    if (crossBtn) {
+      crossBtn.addEventListener('click', function () {
+        Audio.playScan();
+        s.falseLeadChecked = true;
+        State.save();
+        app.toast('Discrepância detectada na checagem cruzada!');
+        renderCh1(container, app);
+      });
+    }
+
+    const discardBtn = container.querySelector('#ch1-discard-lead');
+    if (discardBtn) {
+      discardBtn.addEventListener('click', function () {
+        Audio.playStamp();
+        s.falseLeadDiscarded = true;
+        State.save();
+        app.toast('Pista falsa arquivada e descartada.');
+        renderCh1(container, app);
+      });
+    }
+
+    container.querySelectorAll('[data-ch1-cand]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Audio.playKey();
+        s.selectedLocation = btn.dataset.ch1Cand;
+        ch1Feedback = null;
+        State.save();
+        renderCh1(container, app);
+      });
+    });
+
+    const hintBtn = container.querySelector('#ch1-hint-btn');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', function () {
+        Audio.playKey();
+        s.hintLevel = Math.min(DATA.CH1_HINTS.length, s.hintLevel + 1);
+        State.save();
+        renderCh1(container, app);
+      });
+    }
+
+    const confirmBtn = container.querySelector('#ch1-confirm-btn');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', function () {
+        if (!s.selectedLocation) {
+          Audio.playError();
+          ch1Feedback = { type: 'is-error', text: 'Selecione um dos estabelecimentos antes de confirmar.' };
+          renderCh1(container, app);
+          return;
+        }
+        if (s.selectedLocation === 'ponto_farma') {
+          if (!s.falseLeadDiscarded) {
+            s.falseLeadChecked = true;
+            s.falseLeadDiscarded = true;
+          }
+          s.solved = true;
+          State.completeChapter(1);
+          Audio.playSuccess();
+          Audio.playStamp();
+          ch1Feedback = null;
+          app.syncChrome();
+          app.showUnlockBanner('LOCAL CONFIRMADO', 'PONTO FARMA · CAPÍTULO 2 LIBERADO');
+          renderCh1(container, app);
+        } else {
+          s.attempts += 1;
+          if (s.attempts >= 1 && s.hintLevel < DATA.CH1_HINTS.length) {
+            s.hintLevel += 1;
+          }
+          Audio.playError();
+          ch1Feedback = {
+            type: 'is-error',
+            text:
+              s.selectedLocation === 'sol_nascente'
+                ? 'Incompatível! A Drogaria Sol Nascente fecha às 17h30 e não corresponde à FOTO-102.'
+                : 'Incompatível! Este endereço não aparece dentro do raio registrado no LOG-103.'
+          };
+          State.save();
+          renderCh1(container, app);
+        }
+      });
+    }
+  }
+
+  /* ========================================================================
+     CAPÍTULO 2 — O OBJETO DA OPERAÇÃO (Cena da Farmácia)
+     ======================================================================== */
+  let ch2SelectedItem = null;
+
+  function renderCh2(container, app) {
+    const s = State.get().ch2;
+    const item = ch2SelectedItem
+      ? DATA.PHARMACY_ITEMS.find(function (i) { return i.id === ch2SelectedItem; })
+      : null;
+
+    const inspectorHtml = !item
+      ? `<div class="scene-inspector">
+           <span class="mono-xs accent-text">INSTRUÇÃO DE VARREDURA</span>
+           <p class="muted-sm" style="margin-top:0.35rem;">Toque diretamente nos objetos da farmácia (balcão, cartaz, relógio, prateleiras e expositor) para inspecionar cada detalhe.</p>
+         </div>`
+      : item.isTarget
+        ? `
+          <div class="cocoa-zoom-card">
+            <div class="cocoa-zoom-art">
+              ${Art.cocoaButterSVG({ size: 118, glow: s.solved })}
+            </div>
+            <div>
+              <div class="stamp-row">
+                <span class="stamp">${s.solved ? 'EVIDÊNCIA 001' : 'OBJETO LOCALIZADO'}</span>
+                <span class="stamp">CUIDADO PESSOAL</span>
+              </div>
+              <h3 style="margin:0.25rem 0;font-family:var(--font-display);font-size:1.5rem;">${esc(item.name)}</h3>
+              <p style="margin:0 0 0.5rem;font-size:0.9rem;color:var(--ink-main);">${esc(item.note)}</p>
+              <p class="muted-sm" style="margin-bottom:0.8rem;">${esc(item.detail)}</p>
+              ${s.solved
+                ? '<span class="stamp stamp-ok">ADICIONADA AO INVENTÁRIO (EV-001)</span>'
+                : '<button type="button" class="btn btn-primary" id="ch2-collect-cocoa">Adicionar à Evidência</button>'}
+            </div>
+          </div>`
+        : `
+          <div class="scene-inspector">
+            <div class="stamp-row">
+              <span class="stamp ${item.isSecondary ? '' : 'stamp-unsolved'}">${esc(item.category)}</span>
+            </div>
+            <h3 style="margin:0.2rem 0 0.35rem;font-family:var(--font-display);font-size:1.35rem;">${esc(item.name)}</h3>
+            <p style="margin:0;font-size:0.9rem;color:var(--ink-main);">${esc(item.note)}</p>
+            ${item.detail ? `<p class="muted-sm" style="margin-top:0.35rem;">${esc(item.detail)}</p>` : ''}
+          </div>`;
+
+    container.innerHTML = `
+      ${renderHeader(2)}
+
+      <div class="panel">
+        <div class="page-header" style="margin-bottom:0.5rem;">
+          <span class="mono-xs accent-text">CENA INTERATIVA · PONTO FARMA (${s.inspectedItems.length}/${DATA.PHARMACY_ITEMS.length} itens verificados)</span>
+          <span class="stamp">17:58</span>
+        </div>
+
+        <div class="scene-frame">
+          ${Art.pharmacySceneSVG(s.inspectedItems, s.solved)}
+        </div>
+
+        <div class="scene-checklist">
+          ${DATA.PHARMACY_ITEMS.map(function (it) {
+            const seen = s.inspectedItems.includes(it.id);
+            return `<button type="button" class="chip ${seen ? 'is-done' : ''}" data-item-jump="${it.id}">${seen ? '✓' : '○'} ${esc(it.isTarget && !seen ? 'Expositor Balcão' : it.name)}</button>`;
+          }).join('')}
+        </div>
+
+        ${inspectorHtml}
+
+        <div class="btn-row" style="margin-top:0.85rem;">
+          <button type="button" class="btn btn-subtle" id="ch2-hint-btn" ${s.hintLevel >= DATA.CH2_HINTS.length || s.solved ? 'disabled' : ''}>
+            Pedir Dica (${s.hintLevel}/${DATA.CH2_HINTS.length})
+          </button>
+          ${s.solved ? '<button type="button" class="btn btn-subtle" data-open-evidence="EV-001">Reabrir EV-001</button>' : ''}
+        </div>
+
+        ${renderHintsBox(DATA.CH2_HINTS, s.hintLevel, 'Dicas de varredura')}
+      </div>
+
+      ${renderChapterFooterAction(2, app)}
+    `;
+
+    function inspect(id) {
+      ch2SelectedItem = id;
+      const found = DATA.PHARMACY_ITEMS.find(function (i) { return i.id === id; });
+      if (!s.inspectedItems.includes(id)) {
+        s.inspectedItems.push(id);
+      }
+      if (found && found.docId) {
+        if (State.addSecondaryNote(found.docId)) {
+          app.toast('Pista secundária arquivada: ' + found.docId);
+        }
+      }
+      if (found && found.isTarget) {
+        Audio.playScan();
+        s.cocoaZoomed = true;
+      } else {
+        Audio.playKey();
+      }
+      State.save();
+      renderCh2(container, app);
+    }
+
+    container.querySelectorAll('[data-item]').forEach(function (el) {
+      el.addEventListener('click', function () { inspect(el.dataset.item); });
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          inspect(el.dataset.item);
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-item-jump]').forEach(function (btn) {
+      btn.addEventListener('click', function () { inspect(btn.dataset.itemJump); });
+    });
+
+    const collectBtn = container.querySelector('#ch2-collect-cocoa');
+    if (collectBtn) {
+      collectBtn.addEventListener('click', function () {
+        s.solved = true;
+        State.addEvidence('EV-001');
+        State.completeChapter(2);
+        Audio.playStamp();
+        Audio.playSuccess();
+        app.syncChrome();
+        app.showUnlockBanner('EVIDÊNCIA 001 REGISTRADA', 'MANTEIGA DE CACAU · CAPÍTULO 3 LIBERADO');
+        renderCh2(container, app);
+      });
+    }
+
+    const hintBtn = container.querySelector('#ch2-hint-btn');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', function () {
+        Audio.playKey();
+        s.hintLevel = Math.min(DATA.CH2_HINTS.length, s.hintLevel + 1);
+        State.save();
+        renderCh2(container, app);
+      });
+    }
+  }
+
+  /* ========================================================================
+     CAPÍTULO 3 — RECONSTRUÇÃO DO ATENDIMENTO (2 camadas)
+     ======================================================================== */
+  let ch3SelectedSlot = 's1';
+  let ch3AudioFeedback = null;
+  let ch3TimeFeedback = null;
+
+  function renderCh3(container, app) {
+    const s = State.get().ch3;
+    const usedWords = Object.values(s.audioAnswers).filter(Boolean);
+
+    const bars = Array.from({ length: 28 }, function (_, i) {
+      const h = 35 + ((i * 37) % 60);
+      return `<span class="wave-bar ${s.audioSolved ? 'is-clean' : ''}" style="height:${h}%;animation-delay:${(i * 0.08).toFixed(2)}s;"></span>`;
+    }).join('');
+
+    const transcriptHtml = DATA.CH3_AUDIO_SLOTS.map(function (slot) {
+      const val = s.audioAnswers[slot.id] || '';
+      const active = ch3SelectedSlot === slot.id && !s.audioSolved;
+      return `
+        <div>
+          <span>${esc(slot.before)}</span>
+          <button type="button" class="transcript-slot ${active ? 'is-selected' : ''} ${val ? 'is-filled' : ''}" data-slot="${slot.id}" ${s.audioSolved ? 'disabled' : ''}>
+            ${val ? esc(val) : '_____'}
+          </button>
+          <span>${esc(slot.after)}</span>
+        </div>
+      `;
+    }).join('');
+
+    const bankHtml = DATA.CH3_AUDIO_BANK.map(function (word) {
+      const isUsed = usedWords.includes(word);
+      return `<button type="button" class="word-chip" data-word="${esc(word)}" ${isUsed || s.audioSolved ? 'disabled' : ''}>${esc(word)}</button>`;
+    }).join('');
+
+    const timelineHtml = s.timelineOrder.map(function (id, idx) {
+      const item = DATA.CH3_TIMELINE_ITEMS.find(function (t) { return t.id === id; });
+      return `
+        <div class="reorder-item">
+          <span class="reorder-num">0${idx + 1}</span>
+          <span class="reorder-text">${esc(item.text)}</span>
+          <div class="reorder-btns">
+            <button type="button" class="reorder-btn" data-tmove="${idx}" data-dir="-1" aria-label="Mover para cima" ${idx === 0 || s.timelineSolved ? 'disabled' : ''}>▲</button>
+            <button type="button" class="reorder-btn" data-tmove="${idx}" data-dir="1" aria-label="Mover para baixo" ${idx === s.timelineOrder.length - 1 || s.timelineSolved ? 'disabled' : ''}>▼</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      ${renderHeader(3)}
+
+      <!-- CAMADA 1: Áudio corrompido -->
+      <div class="panel">
+        <div class="page-header" style="margin-bottom:0.5rem;">
+          <span class="mono-xs accent-text">CAMADA 1/2 · ÁUDIO CORROMPIDO (REC-301)</span>
+          <span class="stamp ${s.audioSolved ? 'stamp-ok' : ''}">${s.audioSolved ? 'RESTAURADO' : 'RUÍDO'}</span>
+        </div>
+
+        <div class="waveform-box waveform-with-prop">
+          <img src="assets/ev-gravador.png" alt="Gravador de áudio da evidência" class="chapter-prop-float" />
+          <div class="waveform-side">
+            <span class="mono-xs accent-text" style="display:block;margin-bottom:0.35rem;">FREQUÊNCIA · BALCÃO PRINCIPAL</span>
+            <div class="waveform-bars" aria-hidden="true">${bars}</div>
+          </div>
+        </div>
+
+        <p class="muted-sm" style="margin-bottom:0.7rem;">Toque em uma lacuna e escolha o fragmento correto para reconstruir o diálogo do balcão.</p>
+        <div class="transcript-lines">${transcriptHtml}</div>
+
+        <div class="word-bank">${bankHtml}</div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="ch3-verify-audio" ${s.audioSolved ? 'disabled' : ''}>
+            ${s.audioSolved ? 'Áudio Reconstruído' : 'Verificar Transcrição'}
+          </button>
+          <button type="button" class="btn btn-subtle" id="ch3-clear-audio" ${s.audioSolved ? 'disabled' : ''}>Limpar</button>
+          <button type="button" class="btn btn-subtle" id="ch3-audio-hint" ${s.audioHintLevel >= DATA.CH3_HINTS_AUDIO.length || s.audioSolved ? 'disabled' : ''}>
+            Dica (${s.audioHintLevel}/${DATA.CH3_HINTS_AUDIO.length})
+          </button>
+        </div>
+        ${ch3AudioFeedback ? `<div class="feedback-box ${ch3AudioFeedback.type}">${esc(ch3AudioFeedback.text)}</div>` : ''}
+        ${renderHintsBox(DATA.CH3_HINTS_AUDIO, s.audioHintLevel, 'Dicas de áudio')}
+      </div>
+
+      <!-- CAMADA 2: Linha do tempo -->
+      <div class="panel ${s.audioSolved ? 'panel-gold' : ''}">
+        <div class="page-header" style="margin-bottom:0.5rem;">
+          <span class="mono-xs accent-text">CAMADA 2/2 · LINHA DO TEMPO DO ATENDIMENTO</span>
+          <span class="stamp ${s.timelineSolved ? 'stamp-ok' : s.audioSolved ? '' : 'stamp-unsolved'}">
+            ${s.timelineSolved ? 'VERIFICADA' : s.audioSolved ? 'DISPONÍVEL' : 'BLOQUEADA'}
+          </span>
+        </div>
+
+        ${!s.audioSolved
+          ? '<p class="muted-sm">Reconstrua o áudio na Camada 1 para desbloquear a ordenação cronológica dos eventos.</p>'
+          : `
+            <p class="muted-sm">Use os botões ▲ e ▼ para colocar os 5 acontecimentos na ordem correta.</p>
+            <div class="reorder-list">${timelineHtml}</div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="ch3-verify-time" ${s.timelineSolved ? 'disabled' : ''}>
+                ${s.timelineSolved ? 'Sequência Confirmada' : 'Confirmar Ordem'}
+              </button>
+              <button type="button" class="btn btn-subtle" id="ch3-time-hint" ${s.timelineHintLevel >= DATA.CH3_HINTS_TIMELINE.length || s.timelineSolved ? 'disabled' : ''}>
+                Dica (${s.timelineHintLevel}/${DATA.CH3_HINTS_TIMELINE.length})
+              </button>
+            </div>
+            ${ch3TimeFeedback ? `<div class="feedback-box ${ch3TimeFeedback.type}">${esc(ch3TimeFeedback.text)}</div>` : ''}
+            ${renderHintsBox(DATA.CH3_HINTS_TIMELINE, s.timelineHintLevel, 'Dicas da linha do tempo')}
+          `
+        }
+
+        ${s.solved ? `
+          <div class="quote-reveal">
+            <span class="stamp stamp-ok stamp-anim">TRANSCRIÇÃO RECUPERADA</span>
+            <blockquote>“${esc(DATA.CH3_REVEAL_QUOTE)}”</blockquote>
+            <p class="muted-sm">Evidência 002 (Abordagem Direta) adicionada ao inventário.</p>
+            <div class="btn-row" style="justify-content:center;margin-top:0.65rem;">
+              <button type="button" class="btn btn-subtle" data-open-evidence="EV-002">Abrir EV-002</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      ${renderChapterFooterAction(3, app)}
+    `;
+
+    container.querySelectorAll('[data-slot]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Audio.playKey();
+        ch3SelectedSlot = btn.dataset.slot;
+        renderCh3(container, app);
+      });
+    });
+
+    container.querySelectorAll('[data-word]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Audio.playKey();
+        s.audioAnswers[ch3SelectedSlot] = btn.dataset.word;
+        // Avança automaticamente para próxima lacuna vazia
+        const nextEmpty = DATA.CH3_AUDIO_SLOTS.find(function (sl) { return !s.audioAnswers[sl.id]; });
+        if (nextEmpty) ch3SelectedSlot = nextEmpty.id;
+        ch3AudioFeedback = null;
+        State.save();
+        renderCh3(container, app);
+      });
+    });
+
+    const clearBtn = container.querySelector('#ch3-clear-audio');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        Audio.playKey();
+        s.audioAnswers = { s1: '', s2: '', s3: '', s4: '' };
+        ch3SelectedSlot = 's1';
+        ch3AudioFeedback = null;
+        State.save();
+        renderCh3(container, app);
+      });
+    }
+
+    const audioHintBtn = container.querySelector('#ch3-audio-hint');
+    if (audioHintBtn) {
+      audioHintBtn.addEventListener('click', function () {
+        Audio.playKey();
+        s.audioHintLevel = Math.min(DATA.CH3_HINTS_AUDIO.length, s.audioHintLevel + 1);
+        State.save();
+        renderCh3(container, app);
+      });
+    }
+
+    const verifyAudioBtn = container.querySelector('#ch3-verify-audio');
+    if (verifyAudioBtn) {
+      verifyAudioBtn.addEventListener('click', function () {
+        let wrong = 0;
+        DATA.CH3_AUDIO_SLOTS.forEach(function (sl) {
+          if (s.audioAnswers[sl.id] !== sl.answer) wrong++;
+        });
+        if (wrong === 0) {
+          s.audioSolved = true;
+          Audio.playSuccess();
+          ch3AudioFeedback = { type: 'is-ok', text: 'Áudio estabilizado! Agora ordene os eventos na Camada 2.' };
+          State.save();
+          renderCh3(container, app);
+        } else {
+          s.audioAttempts += 1;
+          if (s.audioAttempts >= 1 && s.audioHintLevel < DATA.CH3_HINTS_AUDIO.length) {
+            s.audioHintLevel += 1;
+          }
+          Audio.playError();
+          ch3AudioFeedback = {
+            type: 'is-error',
+            text: `Existem ${wrong} lacuna(s) incorreta(s) ou vazias. Revise o contexto da farmácia e tente novamente.`
+          };
+          State.save();
+          renderCh3(container, app);
+        }
+      });
+    }
+
+    container.querySelectorAll('[data-tmove]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const idx = Number(btn.dataset.tmove);
+        const dir = Number(btn.dataset.dir);
+        const target = idx + dir;
+        if (target < 0 || target >= s.timelineOrder.length) return;
+        const arr = s.timelineOrder.slice();
+        const tmp = arr[idx];
+        arr[idx] = arr[target];
+        arr[target] = tmp;
+        s.timelineOrder = arr;
+        Audio.playKey();
+        ch3TimeFeedback = null;
+        State.save();
+        renderCh3(container, app);
+      });
+    });
+
+    const timeHintBtn = container.querySelector('#ch3-time-hint');
+    if (timeHintBtn) {
+      timeHintBtn.addEventListener('click', function () {
+        Audio.playKey();
+        s.timelineHintLevel = Math.min(DATA.CH3_HINTS_TIMELINE.length, s.timelineHintLevel + 1);
+        State.save();
+        renderCh3(container, app);
+      });
+    }
+
+    const verifyTimeBtn = container.querySelector('#ch3-verify-time');
+    if (verifyTimeBtn) {
+      verifyTimeBtn.addEventListener('click', function () {
+        const expected = DATA.CH3_TIMELINE_ITEMS.map(function (t) { return t.id; });
+        let outOfPlace = 0;
+        expected.forEach(function (id, i) {
+          if (s.timelineOrder[i] !== id) outOfPlace++;
+        });
+        if (outOfPlace === 0) {
+          s.timelineSolved = true;
+          s.solved = true;
+          State.addEvidence('EV-002');
+          State.completeChapter(3);
+          Audio.playStamp();
+          Audio.playSuccess();
+          ch3TimeFeedback = null;
+          app.syncChrome();
+          app.showUnlockBanner('EVIDÊNCIA 002 REGISTRADA', 'ABORDAGEM DIRETA · CAPÍTULO 4 LIBERADO');
+          renderCh3(container, app);
+        } else {
+          s.timelineAttempts += 1;
+          if (s.timelineAttempts >= 1 && s.timelineHintLevel < DATA.CH3_HINTS_TIMELINE.length) {
+            s.timelineHintLevel += 1;
+          }
+          Audio.playError();
+          ch3TimeFeedback = {
+            type: 'is-error',
+            text: `${outOfPlace} cartão(ões) ainda está(ão) fora de posição. Releia a ordem lógica do atendimento.`
+          };
+          State.save();
+          renderCh3(container, app);
+        }
+      });
+    }
+  }
+
+  /* ========================================================================
+     CAPÍTULO 4 — O NÚMERO DESAPARECIDO
+     ======================================================================== */
+  let ch4Feedback = null;
+  let ch4VoicePlaying = false;
+  let ch4Shake = false;
+
+  function renderCh4(container, app) {
+    const s = State.get().ch4;
+    const digitShown = s.solved ? DATA.CH4_SOLUTION_DIGIT : s.selectedDigit || '_';
+    const isWrongShown = Boolean(ch4Feedback && ch4Feedback.type === 'is-error' && ch4Feedback.wrongDigit !== undefined);
+    const waveBars = Array.from({ length: 18 }, function (_, i) {
+      const h = 32 + ((i * 41) % 62);
+      return `<span class="voice-bar" style="height:${h}%;animation-delay:${(i * 0.06).toFixed(2)}s;"></span>`;
+    }).join('');
+
+    const wrongCardHtml = ch4Feedback && ch4Feedback.isWrongNumber
+      ? `
+        <div class="feedback-box is-error intercepted-card ${ch4VoicePlaying ? 'is-playing' : ''}" role="alert">
+          <div class="intercepted-head">
+            <span class="stamp stamp-confidential">LINHA ERRADA</span>
+            <span class="mono-xs">TENTATIVA: ${esc(DATA.CH4_MASKED_DISPLAY + ch4Feedback.wrongDigit + DATA.CH4_SUFFIX_DIGIT)}</span>
+          </div>
+          <div class="intercepted-player">
+            <button type="button" class="btn btn-subtle intercepted-play-btn" id="ch4-replay-voice">
+              <span aria-hidden="true">${ch4VoicePlaying ? '■' : '▶'}</span>
+              <span>${ch4VoicePlaying ? 'Reproduzindo...' : 'Ouvir áudio recebido'}</span>
+            </button>
+            <div class="voice-bars" aria-hidden="true">${waveBars}</div>
+          </div>
+          <blockquote class="intercepted-quote">${esc(DATA.CH4_WRONG_TRANSCRIPT)}</blockquote>
+          <p class="muted-sm" style="margin:0.45rem 0 0;">${esc(ch4Feedback.text)}</p>
+        </div>
+      `
+      : ch4Feedback
+        ? `<div class="feedback-box ${ch4Feedback.type}">${esc(ch4Feedback.text)}</div>`
+        : '';
+
+    container.innerHTML = `
+      ${renderHeader(4)}
+
+      <div class="panel panel-gold">
+        <div class="stamp-row">
+          <span class="stamp">REGISTRO TELEFÔNICO</span>
+          <span class="stamp ${s.solved ? 'stamp-ok' : ''}">${s.solved ? 'RECUPERADO' : 'DIVERGÊNCIA: 1 DÍGITO'}</span>
+        </div>
+
+        <div class="terminal-display terminal-with-scan ${ch4Shake ? 'is-shake' : ''}">
+          <img src="assets/scanner-digital.jpg" alt="" class="terminal-scan-bg" aria-hidden="true" />
+          <div class="terminal-scan-fg">
+            <span class="mono-xs muted-sm" style="display:block;margin-bottom:0.45rem;">TERMINAL DE RECUPERAÇÃO · LINHA REGISTRADA</span>
+            <div class="phone-readout" aria-live="polite">
+              <span>${esc(DATA.CH4_MASKED_DISPLAY)}</span>
+              <span class="missing-digit ${s.solved ? 'is-solved' : ''} ${isWrongShown ? 'is-wrong' : ''}">${esc(digitShown)}</span>
+              <span>${esc(DATA.CH4_SUFFIX_DIGIT)}</span>
+            </div>
+            <p class="muted-sm" style="margin-top:0.65rem;">
+              ${s.solved
+                ? 'Linha confirmada! Contato original reconstruído com sucesso.'
+                : 'Use o teclado numérico (0–9) para restaurar o penúltimo dígito.'}
+            </p>
+          </div>
+        </div>
+
+        <div class="keypad" aria-label="Teclado numérico">
+          ${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(function (k) {
+            const isAct = k === 'C' || k === '⌫';
+            return `<button type="button" class="key-btn ${isAct ? 'is-action' : ''}" data-key="${k}" ${s.solved ? 'disabled' : ''}>${k}</button>`;
+          }).join('')}
+        </div>
+
+        <div class="btn-row" style="justify-content:center;">
+          <button type="button" class="btn btn-primary btn-lg" id="ch4-confirm" ${s.solved ? 'disabled' : ''}>
+            ${s.solved ? 'Registro Confirmado' : 'Confirmar Registro'}
+          </button>
+          <button type="button" class="btn btn-subtle" id="ch4-hint-btn" ${s.hintLevel >= DATA.CH4_HINTS.length || s.solved ? 'disabled' : ''}>
+            Pedir Dica (${s.hintLevel}/${DATA.CH4_HINTS.length})
+          </button>
+        </div>
+
+        ${wrongCardHtml}
+        ${s.solved ? `
+          <div class="feedback-box is-ok">
+            <strong>EVIDÊNCIA 003 ADICIONADA: REGISTRO DE CONTATO.</strong>
+            A falha ocorreu durante a anotação feita pelo Indivíduo A — não no fornecimento pela Atendente B.
+            <div class="btn-row" style="margin-top:0.55rem;">
+              <button type="button" class="btn btn-subtle" data-open-evidence="EV-003">Abrir EV-003</button>
+            </div>
+          </div>
+        ` : ''}
+        ${renderHintsBox(DATA.CH4_HINTS, s.hintLevel, 'Dicas de recuperação')}
+      </div>
+
+      <div class="panel">
+        <span class="mono-xs accent-text">LOGS DO TERMINAL</span>
+        <div class="log-cards">
+          ${DATA.CH4_LOGS.map(function (l) {
+            return `<div class="log-card"><strong>${esc(l.code)} · ${esc(l.title)}</strong><span>${esc(l.text)}</span></div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      ${renderChapterFooterAction(4, app)}
+    `;
+
+    ch4Shake = false;
+
+    container.querySelectorAll('[data-key]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Audio.playKey();
+        Audio.vibrate(14);
+        const k = btn.dataset.key;
+        if (k === 'C' || k === '⌫') {
+          s.selectedDigit = '';
+          Audio.stopVoice();
+          ch4VoicePlaying = false;
+        } else {
+          s.selectedDigit = k;
+        }
+        ch4Feedback = null;
+        State.save();
+        renderCh4(container, app);
+      });
+    });
+
+    const replayVoiceBtn = container.querySelector('#ch4-replay-voice');
+    function syncCh4VoiceUI(playing) {
+      ch4VoicePlaying = Boolean(playing);
+      const card = container.querySelector('.intercepted-card');
+      if (card) card.classList.toggle('is-playing', ch4VoicePlaying);
+      const btnLabel = container.querySelector('#ch4-replay-voice span:last-child');
+      const btnIcon = container.querySelector('#ch4-replay-voice span:first-child');
+      if (btnLabel) btnLabel.textContent = ch4VoicePlaying ? 'Parar áudio' : 'Ouvir áudio recebido';
+      if (btnIcon) btnIcon.textContent = ch4VoicePlaying ? '■' : '▶';
+    }
+
+    if (replayVoiceBtn) {
+      replayVoiceBtn.addEventListener('click', function () {
+        Audio.unlock();
+        if (ch4VoicePlaying) {
+          Audio.stopVoice();
+          syncCh4VoiceUI(false);
+        } else {
+          syncCh4VoiceUI(true);
+          const started = Audio.playVoice(DATA.CH4_WRONG_AUDIO_SRC, true, syncCh4VoiceUI);
+          if (!started) syncCh4VoiceUI(false);
+        }
+      });
+    }
+
+    const hintBtn = container.querySelector('#ch4-hint-btn');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', function () {
+        Audio.playKey();
+        s.hintLevel = Math.min(DATA.CH4_HINTS.length, s.hintLevel + 1);
+        State.save();
+        renderCh4(container, app);
+      });
+    }
+
+    const confirmBtn = container.querySelector('#ch4-confirm');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', function () {
+        if (!s.selectedDigit) {
+          Audio.playError();
+          Audio.vibrate([35, 30, 35]);
+          ch4Shake = true;
+          ch4Feedback = { type: 'is-error', text: 'Digite um número de 0 a 9 antes de confirmar.' };
+          renderCh4(container, app);
+          return;
+        }
+        if (s.selectedDigit === DATA.CH4_SOLUTION_DIGIT) {
+          Audio.stopVoice();
+          ch4VoicePlaying = false;
+          s.solved = true;
+          State.addEvidence('EV-003');
+          State.completeChapter(4);
+          Audio.playStamp();
+          Audio.playSuccess();
+          Audio.vibrate([25, 40, 25]);
+          ch4Feedback = null;
+          app.syncChrome();
+          app.showUnlockBanner('EVIDÊNCIA 003 REGISTRADA', 'REGISTRO DE CONTATO · CAPÍTULO 5 LIBERADO');
+          renderCh4(container, app);
+        } else {
+          s.attempts += 1;
+          const n = Number(s.selectedDigit);
+          if (s.hintLevel < DATA.CH4_HINTS.length) {
+            s.hintLevel += 1;
+          }
+          Audio.playError();
+          Audio.vibrate([45, 30, 45]);
+          ch4Shake = true;
+          const sum = 7 + 2 + n + 8;
+          const hintPar = n % 2 === 1 ? 'ímpar (paridade correta)' : 'par (tente um dígito ímpar)';
+          const mutedNote = Audio.isMuted() ? ' (Áudio silenciado — toque em "Ouvir áudio recebido" acima.)' : '';
+          ch4Feedback = {
+            type: 'is-error',
+            isWrongNumber: true,
+            wrongDigit: s.selectedDigit,
+            text: `Falha com o dígito ${n}: soma dos 4 últimos = ${sum} · dígito ${hintPar}.${mutedNote}`
+          };
+          // Dispara o áudio real do número errado imediatamente
+          ch4VoicePlaying = Audio.playVoice(DATA.CH4_WRONG_AUDIO_SRC, false, function (playing) {
+            ch4VoicePlaying = playing;
+            const card = container.querySelector('.intercepted-card');
+            if (card) card.classList.toggle('is-playing', playing);
+            const btnLabel = container.querySelector('#ch4-replay-voice span:last-child');
+            const btnIcon = container.querySelector('#ch4-replay-voice span:first-child');
+            if (btnLabel) btnLabel.textContent = playing ? 'Reproduzindo...' : 'Ouvir áudio recebido';
+            if (btnIcon) btnIcon.textContent = playing ? '■' : '▶';
+          });
+          State.save();
+          renderCh4(container, app);
+        }
+      });
+    }
+  }
+
+  /* ========================================================================
+     CAPÍTULO 5 — PRIMEIRO CONTATO (interface começa a aquecer!)
+     ======================================================================== */
+  let ch5Feedback = null;
+
+  function renderCh5(container, app) {
+    const s = State.get().ch5;
+
+    const docsHtml = DATA.CH5_DOCS.map(function (d) {
+      return `
+        <details class="msg-card" data-ch5-doc="${d.id}" ${s.readDocs.includes(d.id) ? '' : ''}>
+          <summary>
+            <span><strong class="mono-xs accent-text" style="margin-right:0.45rem;">${d.code}</strong> ${esc(d.title)}</span>
+            <span class="stamp">${esc(d.tag)}</span>
+          </summary>
+          <div class="msg-card-body">
+            ${d.body.map(function (p) { return `<p>${esc(p)}</p>`; }).join('')}
+          </div>
+        </details>
+      `;
+    }).join('');
+
+    const timelineHtml = s.timelineOrder.map(function (id, idx) {
+      const item = DATA.CH5_TIMELINE_ITEMS.find(function (t) { return t.id === id; });
+      return `
+        <div class="reorder-item">
+          <span class="reorder-num">0${idx + 1}</span>
+          <span class="reorder-text">${esc(item.text)}</span>
+          <div class="reorder-btns">
+            <button type="button" class="reorder-btn" data-c5move="${idx}" data-dir="-1" aria-label="Subir" ${idx === 0 || s.solved ? 'disabled' : ''}>▲</button>
+            <button type="button" class="reorder-btn" data-c5move="${idx}" data-dir="1" aria-label="Descer" ${idx === s.timelineOrder.length - 1 || s.solved ? 'disabled' : ''}>▼</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      ${renderHeader(5)}
+
+      <div class="panel">
+        <span class="mono-xs accent-text">REGISTROS DE CONVERSA &amp; ENCONTROS</span>
+        <p class="muted-sm">Toque em cada registro para abrir os detalhes analisados entre Indivíduo A e Atendente B.</p>
+        <div class="msg-cards">${docsHtml}</div>
+      </div>
+
+      <div class="panel panel-gold">
+        <div class="page-header" style="margin-bottom:0.4rem;">
+          <span class="mono-xs accent-text">ANÁLISE CRONOLÓGICA · EVOLUÇÃO DO CONTATO</span>
+          <span class="stamp ${s.solved ? 'stamp-ok' : ''}">${s.solved ? 'CONCLUÍDO' : '5 EVENTOS'}</span>
+        </div>
+        <p class="muted-sm">Ordene a evolução entre os dois envolvidos usando os botões ▲ e ▼.</p>
+
+        <div class="reorder-list">${timelineHtml}</div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="ch5-confirm" ${s.solved ? 'disabled' : ''}>
+            ${s.solved ? 'Cronologia Validada' : 'Confirmar Cronologia'}
+          </button>
+          <button type="button" class="btn btn-subtle" id="ch5-hint-btn" ${s.hintLevel >= DATA.CH5_HINTS.length || s.solved ? 'disabled' : ''}>
+            Pedir Dica (${s.hintLevel}/${DATA.CH5_HINTS.length})
+          </button>
+        </div>
+
+        ${ch5Feedback ? `<div class="feedback-box ${ch5Feedback.type}">${esc(ch5Feedback.text)}</div>` : ''}
+        ${s.solved ? `
+          <div class="feedback-box is-ok">
+            <strong>EVIDÊNCIA 004 ADICIONADA: APROXIMAÇÃO.</strong>
+            O vínculo demonstrou intenção de continuidade — mas a variável da viagem aos EUA entrou no radar.
+            <div class="btn-row" style="margin-top:0.55rem;">
+              <button type="button" class="btn btn-subtle" data-open-evidence="EV-004">Abrir EV-004</button>
+            </div>
+          </div>
+        ` : ''}
+        ${renderHintsBox(DATA.CH5_HINTS, s.hintLevel, 'Dicas de cronologia')}
+      </div>
+
+      ${renderChapterFooterAction(5, app)}
+    `;
+
+    container.querySelectorAll('[data-ch5-doc]').forEach(function (det) {
+      det.addEventListener('toggle', function () {
+        if (det.open) {
+          Audio.playKey();
+          const id = det.dataset.ch5Doc;
+          if (!s.readDocs.includes(id)) {
+            s.readDocs.push(id);
+            State.save();
+          }
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-c5move]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const idx = Number(btn.dataset.c5move);
+        const dir = Number(btn.dataset.dir);
+        const target = idx + dir;
+        if (target < 0 || target >= s.timelineOrder.length) return;
+        const arr = s.timelineOrder.slice();
+        const tmp = arr[idx];
+        arr[idx] = arr[target];
+        arr[target] = tmp;
+        s.timelineOrder = arr;
+        Audio.playKey();
+        ch5Feedback = null;
+        State.save();
+        renderCh5(container, app);
+      });
+    });
+
+    const hintBtn = container.querySelector('#ch5-hint-btn');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', function () {
+        Audio.playKey();
+        s.hintLevel = Math.min(DATA.CH5_HINTS.length, s.hintLevel + 1);
+        State.save();
+        renderCh5(container, app);
+      });
+    }
+
+    const confirmBtn = container.querySelector('#ch5-confirm');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', function () {
+        const expected = DATA.CH5_TIMELINE_ITEMS.map(function (t) { return t.id; });
+        let wrong = 0;
+        expected.forEach(function (id, i) { if (s.timelineOrder[i] !== id) wrong++; });
+        if (wrong === 0) {
+          s.solved = true;
+          State.addEvidence('EV-004');
+          State.completeChapter(5);
+          Audio.playStamp();
+          Audio.playSuccess();
+          ch5Feedback = null;
+          app.syncChrome();
+          app.showUnlockBanner('EVIDÊNCIA 004 REGISTRADA', 'APROXIMAÇÃO · CAPÍTULO 6 LIBERADO');
+          renderCh5(container, app);
+        } else {
+          s.attempts += 1;
+          if (s.hintLevel < DATA.CH5_HINTS.length) s.hintLevel += 1;
+          Audio.playError();
+          ch5Feedback = {
+            type: 'is-error',
+            text: `${wrong} evento(s) ainda estão fora de ordem cronológica. Revise os documentos acima.`
+          };
+          State.save();
+          renderCh5(container, app);
+        }
+      });
+    }
+  }
+
+  /* ========================================================================
+     CAPÍTULO 6 — OPERAÇÃO INTERNACIONAL (Mapa + Associação)
+     ======================================================================== */
+  let ch6ActiveNode = 'trip';
+  let ch6Feedback = null;
+
+  function renderCh6(container, app) {
+    const s = State.get().ch6;
+    if (!s.visitedNodes.includes(ch6ActiveNode)) {
+      s.visitedNodes.push(ch6ActiveNode);
+      State.save();
+    }
+    const active = DATA.CH6_NODES.find(function (n) { return n.id === ch6ActiveNode; }) || DATA.CH6_NODES[0];
+
+    const phaseLabels = [
+      { order: 1, label: 'ETAPA 01' },
+      { order: 2, label: 'ETAPA 02' },
+      { order: 3, label: 'ETAPA 03' },
+      { order: 4, label: 'ETAPA 04' }
+    ];
+
+    const matchRows = phaseLabels.map(function (ph) {
+      const docVal = s.matches[ph.order] || '';
+      const perVal = s.periodMatches[ph.order] || '';
+      return `
+        <div class="match-row">
+          <span class="stamp">${ph.label}</span>
+          <select class="match-select" data-c6doc="${ph.order}" aria-label="Documento da ${ph.label}" ${s.solved ? 'disabled' : ''}>
+            <option value="">Selecionar documento...</option>
+            ${DATA.CH6_NODES.map(function (n) {
+              return `<option value="${n.id}" ${docVal === n.id ? 'selected' : ''}>${n.code} — ${esc(n.shortTitle)}</option>`;
+            }).join('')}
+          </select>
+          <select class="match-select" data-c6per="${ph.order}" aria-label="Período da ${ph.label}" ${s.solved ? 'disabled' : ''}>
+            <option value="">Selecionar período...</option>
+            ${DATA.CH6_PERIOD_OPTIONS.map(function (p) {
+              return `<option value="${p.id}" ${perVal === p.id ? 'selected' : ''}>${esc(p.label)}</option>`;
+            }).join('')}
+          </select>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      ${renderHeader(6)}
+
+      <div class="panel">
+        <div class="page-header" style="margin-bottom:0.5rem;">
+          <span class="mono-xs accent-text">MAPA DE ROTA · INTERCÂMBIO DE 5 MESES</span>
+          <span class="stamp">${s.visitedNodes.length}/4 pontos lidos</span>
+        </div>
+
+        <div class="flight-map-wrap">
+          ${Art.flightMapSVG(s.visitedNodes)}
+        </div>
+
+        <div class="btn-row" style="margin-bottom:0.75rem;">
+          ${DATA.CH6_NODES.map(function (n) {
+            return `<button type="button" class="btn ${ch6ActiveNode === n.id ? 'btn-primary' : 'btn-subtle'}" data-c6node="${n.id}">${n.phaseOrder}. ${esc(n.shortTitle)}</button>`;
+          }).join('')}
+        </div>
+
+        <article class="doc-viewer doc-with-ticket">
+          <div>
+            <div class="stamp-row">
+              <span class="stamp">${active.code}</span>
+              <span class="stamp">${esc(active.period)}</span>
+            </div>
+            <h3>${esc(active.title)}</h3>
+            <p style="margin:0;font-size:0.92rem;line-height:1.58;color:var(--ink-main);">${esc(active.summary)}</p>
+          </div>
+          <img src="assets/ev-bilhete.png" alt="Bilhete de embarque Brasil para Estados Unidos" class="boarding-prop-float" />
+        </article>
+      </div>
+
+      <div class="panel panel-gold">
+        <span class="mono-xs accent-text">CORRELAÇÃO DE DOSSIÊS · DATAS E ETAPAS</span>
+        <p class="muted-sm">Associe cada etapa na ordem correta (viagem → despedida → período à distância → reencontro) com o documento e o período correspondentes.</p>
+
+        <div class="match-grid">${matchRows}</div>
+
+        <div class="btn-row" style="margin-top:0.9rem;">
+          <button type="button" class="btn btn-primary" id="ch6-confirm" ${s.solved ? 'disabled' : ''}>
+            ${s.solved ? 'Operação Verificada' : 'Confirmar Associação'}
+          </button>
+          <button type="button" class="btn btn-subtle" id="ch6-hint-btn" ${s.hintLevel >= DATA.CH6_HINTS.length || s.solved ? 'disabled' : ''}>
+            Pedir Dica (${s.hintLevel}/${DATA.CH6_HINTS.length})
+          </button>
+        </div>
+
+        ${ch6Feedback ? `<div class="feedback-box ${ch6Feedback.type}">${esc(ch6Feedback.text)}</div>` : ''}
+        ${s.solved ? `
+          <div class="feedback-box is-ok">
+            <strong>EVIDÊNCIAS 005 E 006 ADICIONADAS!</strong>
+            <em>A Distância</em> e <em>O Reencontro</em> agora fazem parte do inventário. O Quadro de Investigação completo foi liberado no Capítulo 7.
+            <div class="btn-row" style="margin-top:0.55rem;">
+              <button type="button" class="btn btn-subtle" data-open-evidence="EV-005">Abrir EV-005</button>
+              <button type="button" class="btn btn-subtle" data-open-evidence="EV-006">Abrir EV-006</button>
+            </div>
+          </div>
+        ` : ''}
+        ${renderHintsBox(DATA.CH6_HINTS, s.hintLevel, 'Dicas de associação')}
+      </div>
+
+      ${renderChapterFooterAction(6, app)}
+    `;
+
+    function pickNode(id) {
+      Audio.playScan();
+      ch6ActiveNode = id;
+      if (!s.visitedNodes.includes(id)) {
+        s.visitedNodes.push(id);
+      }
+      State.save();
+      renderCh6(container, app);
+    }
+
+    container.querySelectorAll('[data-node]').forEach(function (el) {
+      el.addEventListener('click', function () { pickNode(el.dataset.node); });
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pickNode(el.dataset.node); }
+      });
+    });
+
+    container.querySelectorAll('[data-c6node]').forEach(function (btn) {
+      btn.addEventListener('click', function () { pickNode(btn.dataset.c6node); });
+    });
+
+    container.querySelectorAll('[data-c6doc]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        s.matches[sel.dataset.c6doc] = sel.value;
+        ch6Feedback = null;
+        State.save();
+      });
+    });
+
+    container.querySelectorAll('[data-c6per]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        s.periodMatches[sel.dataset.c6per] = sel.value;
+        ch6Feedback = null;
+        State.save();
+      });
+    });
+
+    const hintBtn = container.querySelector('#ch6-hint-btn');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', function () {
+        Audio.playKey();
+        s.hintLevel = Math.min(DATA.CH6_HINTS.length, s.hintLevel + 1);
+        State.save();
+        renderCh6(container, app);
+      });
+    }
+
+    const confirmBtn = container.querySelector('#ch6-confirm');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', function () {
+        let wrong = 0;
+        DATA.CH6_NODES.forEach(function (n) {
+          const perOpt = DATA.CH6_PERIOD_OPTIONS.find(function (p) { return p.matchNode === n.id; });
+          if (s.matches[n.phaseOrder] !== n.id || s.periodMatches[n.phaseOrder] !== perOpt.id) {
+            wrong++;
+          }
+        });
+        if (wrong === 0) {
+          s.solved = true;
+          State.addEvidence('EV-005');
+          State.addEvidence('EV-006');
+          State.completeChapter(6);
+          Audio.playStamp();
+          Audio.playSuccess();
+          ch6Feedback = null;
+          app.syncChrome();
+          app.showUnlockBanner('DUAS EVIDÊNCIAS REGISTRADAS', 'EV-005 & EV-006 · QUADRO FINAL LIBERADO');
+          renderCh6(container, app);
+        } else {
+          s.attempts += 1;
+          if (s.hintLevel < DATA.CH6_HINTS.length) s.hintLevel += 1;
+          Audio.playError();
+          ch6Feedback = {
+            type: 'is-error',
+            text: `${wrong} etapa(s) estão incompletas ou trocadas. Confira cada ponto no mapa acima e tente novamente.`
+          };
+          State.save();
+          renderCh6(container, app);
+        }
+      });
+    }
+  }
+
+  /* ========================================================================
+     CAPÍTULO 7 — QUADRO DE INVESTIGAÇÃO (tap A->B mobile + drag desktop + replay)
+     ======================================================================== */
+  let boardSelected = null;
+  let dragFrom = null;
+  let dragPoint = null;
+  let replayOpen = false;
+  let boardFeedback = null;
+  let boardResizeHandler = null;
+
+  function isEssentialDone(edges) {
+    return DATA.BOARD_REQUIRED_EDGES.every(function (pair) {
+      return edges.includes(State.edgeKey(pair[0], pair[1]));
+    });
+  }
+
+  function countEssentialDone(edges) {
+    return DATA.BOARD_REQUIRED_EDGES.filter(function (pair) {
+      return edges.includes(State.edgeKey(pair[0], pair[1]));
+    }).length;
+  }
+
+  function renderBoardModule(container, app, embeddedInHub) {
+    const s = State.get().ch7;
+    const ch7Unlocked = State.isChapterUnlocked(7);
+    const essentialDoneCount = countEssentialDone(s.edges);
+    const allEssential = essentialDoneCount === DATA.BOARD_REQUIRED_EDGES.length;
+    const replayEvs = DATA.EVIDENCES;
+    const activeEv = replayEvs[s.replayIndex] || replayEvs[0];
+
+    const headerHtml = embeddedInHub
+      ? `
+        <div class="page-header">
+          <div>
+            <span class="mono-xs accent-text">MURAL INTERATIVO · CONEXÕES DO CASO</span>
+            <h1 class="page-title">Quadro de Investigação</h1>
+            <p class="page-sub">
+              ${ch7Unlocked
+                ? 'Conecte todas as 8 ligações essenciais (toque em dois cartões no celular ou arraste no desktop).'
+                : 'O mural já exibe os elementos liberados. Complete o Capítulo 6 para liberar a reconstrução final.'}
+            </p>
+          </div>
+          <span class="stamp ${s.solved ? 'stamp-ok' : ''}">${essentialDoneCount}/8 CONEXÕES</span>
+        </div>`
+      : renderHeader(7);
+
+    const nodesHtml = DATA.BOARD_NODES.map(function (n) {
+      const sel = boardSelected === n.id;
+      const isHint = s.hintPair && (s.hintPair[0] === n.id || s.hintPair[1] === n.id);
+      const hasEv = n.evidenceId && State.get().evidences.includes(n.evidenceId);
+      return `
+        <div class="board-node-wrap">
+          <button type="button" class="board-node ${sel ? 'is-selected' : ''} ${isHint ? 'is-hint' : ''}" data-bnode="${n.id}" aria-label="${esc(n.label)}">
+            <span class="board-node-title">${esc(n.label)}</span>
+            <span class="board-node-sub">${esc(n.sub)}</span>
+          </button>
+          ${hasEv ? `<button type="button" class="board-node-inspect" data-open-evidence="${n.evidenceId}" title="Abrir ${n.evidenceId}" aria-label="Abrir ${n.evidenceId}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg></button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const replayHtml = allEssential && (replayOpen || s.replayCompleted) && !s.solved
+      ? `
+        <div class="replay-card">
+          <span class="stamp">MODO REPLAY · RESUMO DAS 6 EVIDÊNCIAS</span>
+          <div style="margin:0.85rem 0;">${Art.evidenceIconSVG(activeEv.id, 84)}</div>
+          <span class="mono-xs accent-text">${activeEv.id} · ${activeEv.num}/006</span>
+          <h3 style="margin:0.2rem 0 0.45rem;font-family:var(--font-display);font-size:1.5rem;">${esc(activeEv.title)}</h3>
+          <p style="margin:0 auto;max-width:460px;font-size:0.9rem;color:var(--ink-soft);">${esc(activeEv.description)}</p>
+          <div class="replay-dots">
+            ${replayEvs.map(function (ev, i) {
+              return `<span class="replay-dot ${i === s.replayIndex ? 'is-active' : ''}"></span>`;
+            }).join('')}
+          </div>
+          <div class="btn-row" style="justify-content:center;">
+            <button type="button" class="btn btn-subtle" id="rep-prev" ${s.replayIndex === 0 ? 'disabled' : ''}>← Anterior</button>
+            ${s.replayIndex < replayEvs.length - 1
+              ? '<button type="button" class="btn btn-primary" id="rep-next">Próxima evidência →</button>'
+              : '<button type="button" class="btn btn-primary btn-lg" id="rep-finish">Confirmar Reconstrução</button>'
+            }
+          </div>
+        </div>
+      `
+      : '';
+
+    container.innerHTML = `
+      ${headerHtml}
+
+      <div class="panel panel-gold">
+        <div class="board-status-bar">
+          <span>
+            ${boardSelected
+              ? `ORIGEM: <strong>${esc(DATA.BOARD_NODES.find(function (n) { return n.id === boardSelected; }).label)}</strong> — agora toque no cartão de destino.`
+              : `Conexões essenciais: <strong>${essentialDoneCount}/8</strong> ${s.bonusFound ? '· +1 vínculo simbólico' : ''}`}
+          </span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-subtle" id="board-undo" ${s.edges.length === 0 ? 'disabled' : ''}>Desfazer</button>
+            <button type="button" class="btn btn-subtle" id="board-hint" ${allEssential ? 'disabled' : ''}>Dica</button>
+          </div>
+        </div>
+
+        <div class="board-canvas-wrap" id="board-canvas">
+          <svg class="board-lines-svg" id="board-svg" aria-hidden="false"></svg>
+          <div class="board-nodes-grid">${nodesHtml}</div>
+        </div>
+
+        <p class="muted-sm" style="margin-top:0.65rem;">
+          Celular: toque em um cartão e depois em outro para ligar. Desktop: também pode arrastar de um cartão até o outro. Toque em uma linha para removê-la.
+        </p>
+
+        ${boardFeedback ? `<div class="feedback-box ${boardFeedback.type}">${esc(boardFeedback.text)}</div>` : ''}
+
+        ${allEssential && !s.solved && !replayOpen ? `
+          <div class="feedback-box is-ok" style="margin-top:0.85rem;">
+            <strong>TODAS AS 8 CONEXÕES ESSENCIAIS FORAM FEITAS!</strong>
+            Antes de liberar o Relatório Final, percorra o breve modo replay com as 6 evidências reunidas.
+            <div class="btn-row" style="margin-top:0.65rem;">
+              <button type="button" class="btn btn-primary btn-lg" id="board-start-replay">Iniciar Replay das 6 Evidências →</button>
+            </div>
+          </div>
+        ` : ''}
+
+        ${replayHtml}
+
+        ${s.solved ? `
+          <div class="feedback-box is-ok" style="margin-top:0.9rem;">
+            <strong>RECONSTRUÇÃO CONCLUÍDA!</strong> O arquivo original foi autorizado e está disponível na aba <em>Relatório</em>.
+            <div class="btn-row" style="margin-top:0.65rem;">
+              <button type="button" class="btn btn-primary btn-lg" data-nav="report">Abrir Relatório Final →</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    function drawLines() {
+      const wrap = container.querySelector('#board-canvas');
+      const svg = container.querySelector('#board-svg');
+      if (!wrap || !svg) return;
+      const wr = wrap.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${wr.width} ${wr.height}`);
+      let html = '';
+
+      s.edges.forEach(function (ek) {
+        const parts = ek.split('|');
+        const elA = wrap.querySelector(`[data-bnode="${parts[0]}"]`);
+        const elB = wrap.querySelector(`[data-bnode="${parts[1]}"]`);
+        if (!elA || !elB) return;
+        const ra = elA.getBoundingClientRect();
+        const rb = elB.getBoundingClientRect();
+        const x1 = ra.left - wr.left + ra.width / 2;
+        const y1 = ra.top - wr.top + ra.height / 2;
+        const x2 = rb.left - wr.left + rb.width / 2;
+        const y2 = rb.top - wr.top + rb.height / 2;
+        const bonusCls = ek === State.edgeKey(DATA.BOARD_BONUS_EDGE[0], DATA.BOARD_BONUS_EDGE[1]) ? 'is-bonus' : '';
+        html += `<line class="board-line ${bonusCls}" data-edge="${ek}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"></line>`;
+      });
+
+      if (dragFrom && dragPoint) {
+        const elA = wrap.querySelector(`[data-bnode="${dragFrom}"]`);
+        if (elA) {
+          const ra = elA.getBoundingClientRect();
+          const x1 = ra.left - wr.left + ra.width / 2;
+          const y1 = ra.top - wr.top + ra.height / 2;
+          html += `<line class="board-line is-temp" x1="${x1}" y1="${y1}" x2="${dragPoint.x - wr.left}" y2="${dragPoint.y - wr.top}"></line>`;
+        }
+      }
+
+      svg.innerHTML = html;
+
+      svg.querySelectorAll('[data-edge]').forEach(function (line) {
+        line.addEventListener('click', function () {
+          const ek = line.dataset.edge;
+          s.edges = s.edges.filter(function (x) { return x !== ek; });
+          Audio.playKey();
+          boardFeedback = { type: 'is-hint', text: 'Conexão removida.' };
+          State.save();
+          renderBoardModule(container, app, embeddedInHub);
+        });
+      });
+    }
+
+    function attemptConnect(a, b) {
+      if (!ch7Unlocked && !s.solved) {
+        Audio.playError();
+        boardFeedback = { type: 'is-hint', text: 'Complete até o Capítulo 6 para destravar as conexões finais no mural.' };
+        renderBoardModule(container, app, embeddedInHub);
+        return;
+      }
+      if (!a || !b || a === b) return;
+      const key = State.edgeKey(a, b);
+      if (s.edges.includes(key)) {
+        boardFeedback = { type: 'is-hint', text: 'Esses dois cartões já estão conectados.' };
+        boardSelected = null;
+        renderBoardModule(container, app, embeddedInHub);
+        return;
+      }
+
+      const isRequired = DATA.BOARD_REQUIRED_EDGES.some(function (p) { return State.edgeKey(p[0], p[1]) === key; });
+      const isBonus = key === State.edgeKey(DATA.BOARD_BONUS_EDGE[0], DATA.BOARD_BONUS_EDGE[1]);
+
+      if (isRequired) {
+        s.edges.push(key);
+        s.hintPair = null;
+        Audio.playConnect();
+        const count = countEssentialDone(s.edges);
+        boardFeedback = {
+          type: 'is-ok',
+          text: count === 8
+            ? 'Conexão final validada! Inicie o replay das 6 evidências para liberar o relatório.'
+            : `Conexão confirmada! (${count}/8 essenciais completas)`
+        };
+        State.save();
+      } else if (isBonus) {
+        s.edges.push(key);
+        s.bonusFound = true;
+        Audio.playSuccess();
+        boardFeedback = {
+          type: 'is-ok',
+          text: 'Ligação simbólica descoberta! Da manteiga de cacau até o reencontro — o ciclo inteiro.'
+        };
+        State.save();
+      } else {
+        Audio.playError();
+        boardFeedback = {
+          type: 'is-error',
+          text: 'Esses dois elementos não são vizinhos diretos na cadeia de acontecimentos. Pense na ordem cronológica!'
+        };
+      }
+      boardSelected = null;
+      renderBoardModule(container, app, embeddedInHub);
+    }
+
+    // Bind tap-to-connect + optional pointer drag
+    let pointerDownPos = null;
+    container.querySelectorAll('[data-bnode]').forEach(function (node) {
+      const id = node.dataset.bnode;
+
+      node.addEventListener('pointerdown', function (ev) {
+        if (ev.target.closest('[data-open-evidence]')) return;
+        pointerDownPos = { x: ev.clientX, y: ev.clientY };
+        if (ev.pointerType === 'mouse') {
+          dragFrom = id;
+          dragPoint = { x: ev.clientX, y: ev.clientY };
+        }
+      });
+
+      node.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-open-evidence]')) return;
+        if (!boardSelected) {
+          Audio.playKey();
+          boardSelected = id;
+          boardFeedback = null;
+          renderBoardModule(container, app, embeddedInHub);
+        } else if (boardSelected === id) {
+          boardSelected = null;
+          renderBoardModule(container, app, embeddedInHub);
+        } else {
+          attemptConnect(boardSelected, id);
+        }
+      });
+
+      node.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          node.click();
+        }
+      });
+    });
+
+    const wrap = container.querySelector('#board-canvas');
+    if (wrap) {
+      wrap.addEventListener('pointermove', function (ev) {
+        if (!dragFrom) return;
+        dragPoint = { x: ev.clientX, y: ev.clientY };
+        drawLines();
+      });
+
+      wrap.addEventListener('pointerup', function (ev) {
+        if (!dragFrom) return;
+        const dist = pointerDownPos
+          ? Math.hypot(ev.clientX - pointerDownPos.x, ev.clientY - pointerDownPos.y)
+          : 0;
+        const fromId = dragFrom;
+        dragFrom = null;
+        dragPoint = null;
+        if (dist > 18) {
+          const under = document.elementFromPoint(ev.clientX, ev.clientY);
+          const targetNode = under ? under.closest('[data-bnode]') : null;
+          if (targetNode && targetNode.dataset.bnode !== fromId) {
+            attemptConnect(fromId, targetNode.dataset.bnode);
+            return;
+          }
+        }
+        drawLines();
+      });
+    }
+
+    const undoBtn = container.querySelector('#board-undo');
+    if (undoBtn) {
+      undoBtn.addEventListener('click', function () {
+        if (s.edges.length === 0) return;
+        Audio.playKey();
+        s.edges.pop();
+        boardFeedback = { type: 'is-hint', text: 'Última conexão desfeita.' };
+        State.save();
+        renderBoardModule(container, app, embeddedInHub);
+      });
+    }
+
+    const hintBtn = container.querySelector('#board-hint');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', function () {
+        const missing = DATA.BOARD_REQUIRED_EDGES.find(function (p) {
+          return !s.edges.includes(State.edgeKey(p[0], p[1]));
+        });
+        if (missing) {
+          s.hintPair = missing;
+          Audio.playScan();
+          const a = DATA.BOARD_NODES.find(function (n) { return n.id === missing[0]; });
+          const b = DATA.BOARD_NODES.find(function (n) { return n.id === missing[1]; });
+          boardFeedback = {
+            type: 'is-hint',
+            text: `Dica: os dois cartões destacados (${a.label} e ${b.label}) se ligam diretamente na sequência.`
+          };
+          State.save();
+          renderBoardModule(container, app, embeddedInHub);
+        }
+      });
+    }
+
+    const startReplayBtn = container.querySelector('#board-start-replay');
+    if (startReplayBtn) {
+      startReplayBtn.addEventListener('click', function () {
+        Audio.playScan();
+        replayOpen = true;
+        s.replayIndex = 0;
+        State.save();
+        renderBoardModule(container, app, embeddedInHub);
+      });
+    }
+
+    const repPrev = container.querySelector('#rep-prev');
+    if (repPrev) {
+      repPrev.addEventListener('click', function () {
+        Audio.playKey();
+        s.replayIndex = Math.max(0, s.replayIndex - 1);
+        State.save();
+        renderBoardModule(container, app, embeddedInHub);
+      });
+    }
+
+    const repNext = container.querySelector('#rep-next');
+    if (repNext) {
+      repNext.addEventListener('click', function () {
+        Audio.playKey();
+        s.replayIndex = Math.min(DATA.EVIDENCES.length - 1, s.replayIndex + 1);
+        State.save();
+        renderBoardModule(container, app, embeddedInHub);
+      });
+    }
+
+    const repFinish = container.querySelector('#rep-finish');
+    if (repFinish) {
+      repFinish.addEventListener('click', function () {
+        s.replayCompleted = true;
+        s.solved = true;
+        State.get().report.unlocked = true;
+        State.completeChapter(7);
+        Audio.playStamp();
+        Audio.playSuccess();
+        app.syncChrome();
+        app.runFinalTransitionSequence(function () {
+          app.navigate('report');
+        });
+      });
+    }
+
+    // Desenha as linhas após layout sem acumular listeners
+    requestAnimationFrame(drawLines);
+    if (boardResizeHandler) {
+      window.removeEventListener('resize', boardResizeHandler);
+    }
+    boardResizeHandler = function () {
+      if (document.body.contains(container.querySelector('#board-svg'))) {
+        drawLines();
+      }
+    };
+    window.addEventListener('resize', boardResizeHandler);
+  }
+
+  function render(chapterId, container, app) {
+    if (chapterId === 1) return renderCh1(container, app);
+    if (chapterId === 2) return renderCh2(container, app);
+    if (chapterId === 3) return renderCh3(container, app);
+    if (chapterId === 4) return renderCh4(container, app);
+    if (chapterId === 5) return renderCh5(container, app);
+    if (chapterId === 6) return renderCh6(container, app);
+    if (chapterId === 7) return renderBoardModule(container, app, false);
+  }
+
+  return {
+    render: render,
+    renderBoard: renderBoardModule
+  };
+})();
