@@ -428,16 +428,17 @@ a:focus-visible {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
   background: #030509;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-@media (min-aspect-ratio: 16 / 10) {
+/* Mantém enquadramento inteiro em tablets retrato intermediários */
+@media (min-width: 768px) and (orientation: portrait) {
   .intro-video {
-    object-fit: cover;
+    object-fit: contain;
   }
 }
 

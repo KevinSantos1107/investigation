@@ -968,6 +968,27 @@
     }
   }
 
+  function getPreferredIntroVideoSrc() {
+    if (!els.introVideo) return '';
+    const mobileSrc = els.introVideo.dataset.srcMobile || 'assets/intro-caso-2210-mobile.mp4';
+    const desktopSrc = els.introVideo.dataset.srcDesktop || 'assets/intro-caso-2210.mp4';
+    // Celular em pé (<= 767px) usa versão vertical; tablet e notebook/desktop usam widescreen
+    const isMobilePortrait =
+      window.matchMedia && window.matchMedia('(max-width: 767px) and (orientation: portrait)').matches;
+    return isMobilePortrait ? mobileSrc : desktopSrc;
+  }
+
+  function ensureIntroVideoSource() {
+    if (!els.introVideo) return;
+    const targetSrc = getPreferredIntroVideoSrc();
+    if (els.introVideo.getAttribute('src') !== targetSrc) {
+      els.introVideo.setAttribute('src', targetSrc);
+      try {
+        els.introVideo.load();
+      } catch (e) {}
+    }
+  }
+
   function runBootSequence() {
     introTransitioning = false;
     Audio.setMode('idle');
@@ -981,6 +1002,7 @@
     if (els.introVideo && els.bootVideoStage) {
       allowIntroPause = false;
       cutscenePlaying = false;
+      ensureIntroVideoSource();
       els.bootCard.hidden = true;
       els.bootVideoStage.hidden = false;
       els.bootVideoStage.classList.remove('is-fading');
@@ -1015,6 +1037,7 @@
       showBriefingCard(false);
       return;
     }
+    ensureIntroVideoSource();
     Audio.unlock();
     allowIntroPause = false;
     els.introVideo.muted = Audio.isMuted();
