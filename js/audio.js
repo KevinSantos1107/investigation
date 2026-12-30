@@ -15,6 +15,7 @@ window.OP2210.Audio = (function () {
   let masterGain = null;
   let unlocked = false;
   let chordIndex = 0;
+  let lastClickTime = 0;
   let voiceEl = null;
   let voiceStateCb = null;
 
@@ -178,8 +179,50 @@ window.OP2210.Audio = (function () {
   }
 
   function playKey() {
-    playNoiseBurst(0.035, 2200 + Math.random() * 500, 0.045, 3);
-    playTone(420 + Math.random() * 90, 0.04, 'triangle', 0.035);
+    playButton('key');
+  }
+
+  /* Sons mecânicos/táteis estilo terminal de investigação */
+  function playButton(kind) {
+    if (muted) return;
+    const nowMs = Date.now();
+    // Evita duplo clique caso o handler global e o local disparem juntos
+    if (nowMs - lastClickTime < 55) return;
+    lastClickTime = nowMs;
+
+    const k = kind || 'key';
+    if (k === 'primary') {
+      // Fecho metálico pesado + bip curto de confirmação do terminal
+      playNoiseBurst(0.032, 1650, 0.085, 2.2);
+      playTone(175, 0.055, 'triangle', 0.11, 0, 95);
+      playTone(620, 0.048, 'square', 0.022, 0.022, 820);
+      playTone(940, 0.055, 'sine', 0.042, 0.048);
+    } else if (k === 'nav') {
+      // Clique duplo seco estilo troca de pasta / seletor tático
+      playNoiseBurst(0.024, 2400, 0.06, 3.0);
+      playTone(320, 0.035, 'triangle', 0.07, 0, 210);
+      playTone(540, 0.035, 'sine', 0.036, 0.036, 610);
+    } else if (k === 'toggle') {
+      // Chave metálica de painel policial
+      playNoiseBurst(0.022, 3100, 0.07, 3.6);
+      playTone(480, 0.028, 'triangle', 0.075, 0, 310);
+      playTone(860, 0.024, 'square', 0.018, 0.015);
+    } else if (k === 'danger') {
+      // Alerta grave curto de ação crítica
+      playNoiseBurst(0.04, 980, 0.075, 1.8);
+      playTone(190, 0.09, 'sawtooth', 0.045, 0, 140);
+    } else if (k === 'card') {
+      // Alfinete / ficha de evidência sendo manuseada
+      playNoiseBurst(0.038, 1900 + Math.random() * 350, 0.065, 2.4);
+      playTone(260 + Math.random() * 45, 0.048, 'triangle', 0.075, 0, 165);
+      playTone(720, 0.032, 'sine', 0.028, 0.02);
+    } else {
+      // Tecla mecânica de terminal de inteligência
+      const jitter = Math.random() * 340;
+      playNoiseBurst(0.026, 2500 + jitter, 0.068, 3.2);
+      playTone(390 + Math.random() * 65, 0.032, 'triangle', 0.062, 0, 190);
+      playTone(1180 + Math.random() * 140, 0.018, 'square', 0.014, 0.004);
+    }
   }
 
   function playBoot() {
@@ -279,6 +322,7 @@ window.OP2210.Audio = (function () {
     isMuted: isMuted,
     setMode: setMode,
     playKey: playKey,
+    playButton: playButton,
     playBoot: playBoot,
     playScan: playScan,
     playStamp: playStamp,

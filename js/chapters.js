@@ -1296,6 +1296,8 @@ window.OP2210.Chapters = (function () {
      CAPÍTULO 7 — QUADRO DE INVESTIGAÇÃO (tap A->B mobile + drag desktop + replay)
      ======================================================================== */
   let boardSelected = null;
+  let boardPairA = '';
+  let boardPairB = '';
   let dragFrom = null;
   let dragPoint = null;
   let replayOpen = false;
@@ -1311,6 +1313,13 @@ window.OP2210.Chapters = (function () {
   function countEssentialDone(edges) {
     return DATA.BOARD_REQUIRED_EDGES.filter(function (pair) {
       return edges.includes(State.edgeKey(pair[0], pair[1]));
+    }).length;
+  }
+
+  function getNodeDegree(edges, nodeId) {
+    return edges.filter(function (ek) {
+      const parts = ek.split('|');
+      return parts[0] === nodeId || parts[1] === nodeId;
     }).length;
   }
 
@@ -1330,7 +1339,7 @@ window.OP2210.Chapters = (function () {
             <h1 class="page-title">Quadro de Investigação</h1>
             <p class="page-sub">
               ${ch7Unlocked
-                ? 'Conecte todas as 8 ligações essenciais (toque em dois cartões no celular ou arraste no desktop).'
+                ? 'Conecte as 8 ligações essenciais entre os fatos — pelo mural (toque ou arraste) ou pelo seletor rápido logo abaixo.'
                 : 'O mural já exibe os elementos liberados. Complete o Capítulo 6 para liberar a reconstrução final.'}
             </p>
           </div>
@@ -1338,20 +1347,43 @@ window.OP2210.Chapters = (function () {
         </div>`
       : renderHeader(7);
 
-    const nodesHtml = DATA.BOARD_NODES.map(function (n) {
+    const nodesHtml = DATA.BOARD_NODES.map(function (n, idx) {
       const sel = boardSelected === n.id;
       const isHint = s.hintPair && (s.hintPair[0] === n.id || s.hintPair[1] === n.id);
       const hasEv = n.evidenceId && State.get().evidences.includes(n.evidenceId);
+      const degree = getNodeDegree(s.edges, n.id);
+      const isLast = idx === DATA.BOARD_NODES.length - 1;
       return `
-        <div class="board-node-wrap">
-          <button type="button" class="board-node ${sel ? 'is-selected' : ''} ${isHint ? 'is-hint' : ''}" data-bnode="${n.id}" aria-label="${esc(n.label)}">
+        <div class="board-node-wrap ${isLast ? 'is-last-node' : ''}">
+          <span class="board-pin-head ${sel ? 'is-selected' : ''} ${degree > 0 ? 'is-linked' : ''}" data-bpin="${n.id}" aria-hidden="true"></span>
+          <button type="button" class="board-node ${sel ? 'is-selected' : ''} ${isHint ? 'is-hint' : ''} ${degree > 0 ? 'has-links' : ''}" data-bnode="${n.id}" aria-label="${esc(n.label)} (${degree} conexões)">
             <span class="board-node-title">${esc(n.label)}</span>
             <span class="board-node-sub">${esc(n.sub)}</span>
+            <span class="board-node-meta">${degree === 0 ? 'sem fio' : degree === 1 ? '1 fio ligado' : `${degree} fios ligados`}</span>
           </button>
-          ${hasEv ? `<button type="button" class="board-node-inspect" data-open-evidence="${n.evidenceId}" title="Abrir ${n.evidenceId}" aria-label="Abrir ${n.evidenceId}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg></button>` : ''}
+          ${hasEv ? `<button type="button" class="board-node-inspect" data-open-evidence="${n.evidenceId}" title="Abrir ${n.evidenceId}" aria-label="Abrir ${n.evidenceId}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg></button>` : ''}
         </div>
       `;
     }).join('');
+
+    const nodeOptions = DATA.BOARD_NODES.map(function (n) {
+      return `<option value="${n.id}">${esc(n.label)} (${esc(n.sub)})</option>`;
+    }).join('');
+
+    const activeEdgesHtml = s.edges.length
+      ? s.edges.map(function (ek) {
+          const parts = ek.split('|');
+          const na = DATA.BOARD_NODES.find(function (n) { return n.id === parts[0]; });
+          const nb = DATA.BOARD_NODES.find(function (n) { return n.id === parts[1]; });
+          const isBonus = ek === State.edgeKey(DATA.BOARD_BONUS_EDGE[0], DATA.BOARD_BONUS_EDGE[1]);
+          return `
+            <div class="edge-chip ${isBonus ? 'is-bonus' : ''}">
+              <span class="edge-chip-label">${esc(na ? na.label : parts[0])} <span class="edge-arrow">━━</span> ${esc(nb ? nb.label : parts[1])}</span>
+              <button type="button" class="edge-chip-remove" data-remove-edge="${ek}" aria-label="Remover ligação entre ${esc(na ? na.label : parts[0])} e ${esc(nb ? nb.label : parts[1])}">✕</button>
+            </div>
+          `;
+        }).join('')
+      : '<p class="muted-sm" style="margin:0;">Nenhuma ligação feita ainda. Comece selecionando dois fatos relacionados.</p>';
 
     const replayHtml = allEssential && (replayOpen || s.replayCompleted) && !s.solved
       ? `
@@ -1384,30 +1416,52 @@ window.OP2210.Chapters = (function () {
         <div class="board-status-bar">
           <span>
             ${boardSelected
-              ? `ORIGEM: <strong>${esc(DATA.BOARD_NODES.find(function (n) { return n.id === boardSelected; }).label)}</strong> — agora toque no cartão de destino.`
-              : `Conexões essenciais: <strong>${essentialDoneCount}/8</strong> ${s.bonusFound ? '· +1 vínculo simbólico' : ''}`}
+              ? `ORIGEM SELECIONADA: <strong>${esc(DATA.BOARD_NODES.find(function (n) { return n.id === boardSelected; }).label)}</strong> — toque no destino.`
+              : `Conexões essenciais: <strong>${essentialDoneCount}/8</strong> ${s.bonusFound ? '· +1 vínculo extra' : ''}`}
           </span>
           <div class="btn-row">
+            ${boardSelected ? '<button type="button" class="btn btn-subtle" id="board-cancel-sel">Cancelar</button>' : ''}
             <button type="button" class="btn btn-subtle" id="board-undo" ${s.edges.length === 0 ? 'disabled' : ''}>Desfazer</button>
             <button type="button" class="btn btn-subtle" id="board-hint" ${allEssential ? 'disabled' : ''}>Dica</button>
           </div>
         </div>
 
         <div class="board-canvas-wrap" id="board-canvas">
-          <svg class="board-lines-svg" id="board-svg" aria-hidden="false"></svg>
           <div class="board-nodes-grid">${nodesHtml}</div>
+          <svg class="board-lines-svg" id="board-svg" aria-hidden="true"></svg>
         </div>
 
-        <p class="muted-sm" style="margin-top:0.65rem;">
-          Celular: toque em um cartão e depois em outro para ligar. Desktop: também pode arrastar de um cartão até o outro. Toque em uma linha para removê-la.
-        </p>
+        <!-- Seletor rápido de conexão (muito mais confortável no celular) -->
+        ${!allEssential ? `
+          <div class="board-quick-connect">
+            <span class="mono-xs accent-text">LIGAÇÃO RÁPIDA (DE → PARA)</span>
+            <div class="quick-connect-row">
+              <select id="board-sel-a" class="match-select" aria-label="Cartão de origem" ${!ch7Unlocked && !s.solved ? 'disabled' : ''}>
+                <option value="">Origem...</option>
+                ${nodeOptions}
+              </select>
+              <span class="quick-arrow" aria-hidden="true">━━</span>
+              <select id="board-sel-b" class="match-select" aria-label="Cartão de destino" ${!ch7Unlocked && !s.solved ? 'disabled' : ''}>
+                <option value="">Destino...</option>
+                ${nodeOptions}
+              </select>
+              <button type="button" class="btn btn-primary" id="board-quick-btn" ${!ch7Unlocked && !s.solved ? 'disabled' : ''}>Ligar Fios</button>
+            </div>
+          </div>
+        ` : ''}
 
         ${boardFeedback ? `<div class="feedback-box ${boardFeedback.type}">${esc(boardFeedback.text)}</div>` : ''}
+
+        <!-- Lista espaçosa de fios conectados com remoção em 1 toque -->
+        <div class="board-edges-panel">
+          <span class="mono-xs accent-text">FIOS CONECTADOS (${s.edges.length})</span>
+          <div class="edge-chips-list">${activeEdgesHtml}</div>
+        </div>
 
         ${allEssential && !s.solved && !replayOpen ? `
           <div class="feedback-box is-ok" style="margin-top:0.85rem;">
             <strong>TODAS AS 8 CONEXÕES ESSENCIAIS FORAM FEITAS!</strong>
-            Antes de liberar o Relatório Final, percorra o breve modo replay com as 6 evidências reunidas.
+            Antes de liberar o Relatório Final, percorra o breve resumo das 6 evidências reunidas.
             <div class="btn-row" style="margin-top:0.65rem;">
               <button type="button" class="btn btn-primary btn-lg" id="board-start-replay">Iniciar Replay das 6 Evidências →</button>
             </div>
@@ -1427,51 +1481,66 @@ window.OP2210.Chapters = (function () {
       </div>
     `;
 
+    // Restaura valores selecionados no seletor rápido
+    const selAEl = container.querySelector('#board-sel-a');
+    const selBEl = container.querySelector('#board-sel-b');
+    if (selAEl) selAEl.value = boardPairA;
+    if (selBEl) selBEl.value = boardPairB;
+
+    function getPinCenter(wrap, wr, id) {
+      const pin = wrap.querySelector(`[data-bpin="${id}"]`);
+      const node = wrap.querySelector(`[data-bnode="${id}"]`);
+      const el = pin || node;
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        x: r.left - wr.left + r.width / 2,
+        y: r.top - wr.top + r.height / 2
+      };
+    }
+
+    function curvedWirePath(p1, p2) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy);
+      // Leve caimento de barbante real + afastamento para não cruzar o meio dos cartões
+      const sag = Math.min(34, Math.max(12, dist * 0.14));
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2 + (Math.abs(dy) < 35 ? sag : sag * 0.35);
+      return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+
     function drawLines() {
       const wrap = container.querySelector('#board-canvas');
       const svg = container.querySelector('#board-svg');
       if (!wrap || !svg) return;
       const wr = wrap.getBoundingClientRect();
+      if (!wr.width || !wr.height) return;
       svg.setAttribute('viewBox', `0 0 ${wr.width} ${wr.height}`);
       let html = '';
 
       s.edges.forEach(function (ek) {
         const parts = ek.split('|');
-        const elA = wrap.querySelector(`[data-bnode="${parts[0]}"]`);
-        const elB = wrap.querySelector(`[data-bnode="${parts[1]}"]`);
-        if (!elA || !elB) return;
-        const ra = elA.getBoundingClientRect();
-        const rb = elB.getBoundingClientRect();
-        const x1 = ra.left - wr.left + ra.width / 2;
-        const y1 = ra.top - wr.top + ra.height / 2;
-        const x2 = rb.left - wr.left + rb.width / 2;
-        const y2 = rb.top - wr.top + rb.height / 2;
+        const p1 = getPinCenter(wrap, wr, parts[0]);
+        const p2 = getPinCenter(wrap, wr, parts[1]);
+        if (!p1 || !p2) return;
+        const d = curvedWirePath(p1, p2);
         const bonusCls = ek === State.edgeKey(DATA.BOARD_BONUS_EDGE[0], DATA.BOARD_BONUS_EDGE[1]) ? 'is-bonus' : '';
-        html += `<line class="board-line ${bonusCls}" data-edge="${ek}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"></line>`;
+        html += `<path class="board-wire-shadow" d="${d}"></path>`;
+        html += `<path class="board-line ${bonusCls}" data-edge="${ek}" d="${d}"></path>`;
+        html += `<circle class="board-wire-knot" cx="${p1.x.toFixed(1)}" cy="${p1.y.toFixed(1)}" r="3.2"></circle>`;
+        html += `<circle class="board-wire-knot" cx="${p2.x.toFixed(1)}" cy="${p2.y.toFixed(1)}" r="3.2"></circle>`;
       });
 
       if (dragFrom && dragPoint) {
-        const elA = wrap.querySelector(`[data-bnode="${dragFrom}"]`);
-        if (elA) {
-          const ra = elA.getBoundingClientRect();
-          const x1 = ra.left - wr.left + ra.width / 2;
-          const y1 = ra.top - wr.top + ra.height / 2;
-          html += `<line class="board-line is-temp" x1="${x1}" y1="${y1}" x2="${dragPoint.x - wr.left}" y2="${dragPoint.y - wr.top}"></line>`;
+        const p1 = getPinCenter(wrap, wr, dragFrom);
+        if (p1) {
+          const p2 = { x: dragPoint.x - wr.left, y: dragPoint.y - wr.top };
+          html += `<path class="board-line is-temp" d="${curvedWirePath(p1, p2)}"></path>`;
         }
       }
 
       svg.innerHTML = html;
-
-      svg.querySelectorAll('[data-edge]').forEach(function (line) {
-        line.addEventListener('click', function () {
-          const ek = line.dataset.edge;
-          s.edges = s.edges.filter(function (x) { return x !== ek; });
-          Audio.playKey();
-          boardFeedback = { type: 'is-hint', text: 'Conexão removida.' };
-          State.save();
-          renderBoardModule(container, app, embeddedInHub);
-        });
-      });
     }
 
     function attemptConnect(a, b) {
@@ -1481,7 +1550,12 @@ window.OP2210.Chapters = (function () {
         renderBoardModule(container, app, embeddedInHub);
         return;
       }
-      if (!a || !b || a === b) return;
+      if (!a || !b || a === b) {
+        Audio.playError();
+        boardFeedback = { type: 'is-hint', text: 'Escolha dois cartões diferentes para ligar.' };
+        renderBoardModule(container, app, embeddedInHub);
+        return;
+      }
       const key = State.edgeKey(a, b);
       if (s.edges.includes(key)) {
         boardFeedback = { type: 'is-hint', text: 'Esses dois cartões já estão conectados.' };
@@ -1496,19 +1570,25 @@ window.OP2210.Chapters = (function () {
       if (isRequired) {
         s.edges.push(key);
         s.hintPair = null;
+        boardPairA = '';
+        boardPairB = '';
         Audio.playConnect();
+        Audio.vibrate(18);
         const count = countEssentialDone(s.edges);
         boardFeedback = {
           type: 'is-ok',
           text: count === 8
             ? 'Conexão final validada! Inicie o replay das 6 evidências para liberar o relatório.'
-            : `Conexão confirmada! (${count}/8 essenciais completas)`
+            : `Fio conectado! (${count}/8 essenciais completas)`
         };
         State.save();
       } else if (isBonus) {
         s.edges.push(key);
         s.bonusFound = true;
+        boardPairA = '';
+        boardPairB = '';
         Audio.playSuccess();
+        Audio.vibrate([20, 30, 20]);
         boardFeedback = {
           type: 'is-ok',
           text: 'Achado extra! Da manteiga de cacau até o reencontro — o álibi mais subestimado da história.'
@@ -1516,6 +1596,7 @@ window.OP2210.Chapters = (function () {
         State.save();
       } else {
         Audio.playError();
+        Audio.vibrate([35, 25, 35]);
         boardFeedback = {
           type: 'is-error',
           text: 'Esses dois elementos não são vizinhos diretos na cadeia de acontecimentos. Pense na ordem cronológica!'
@@ -1525,13 +1606,12 @@ window.OP2210.Chapters = (function () {
       renderBoardModule(container, app, embeddedInHub);
     }
 
-    // Bind tap-to-connect + optional pointer drag
+    // Bind tap-to-connect + optional mouse drag
     let pointerDownPos = null;
     container.querySelectorAll('[data-bnode]').forEach(function (node) {
       const id = node.dataset.bnode;
 
       node.addEventListener('pointerdown', function (ev) {
-        if (ev.target.closest('[data-open-evidence]')) return;
         pointerDownPos = { x: ev.clientX, y: ev.clientY };
         if (ev.pointerType === 'mouse') {
           dragFrom = id;
@@ -1539,10 +1619,9 @@ window.OP2210.Chapters = (function () {
         }
       });
 
-      node.addEventListener('click', function (ev) {
-        if (ev.target.closest('[data-open-evidence]')) return;
+      node.addEventListener('click', function () {
         if (!boardSelected) {
-          Audio.playKey();
+          Audio.playButton('card');
           boardSelected = id;
           boardFeedback = null;
           renderBoardModule(container, app, embeddedInHub);
@@ -1553,12 +1632,45 @@ window.OP2210.Chapters = (function () {
           attemptConnect(boardSelected, id);
         }
       });
+    });
 
-      node.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          node.click();
-        }
+    // Seletor rápido De -> Para
+    if (selAEl) {
+      selAEl.addEventListener('change', function () {
+        boardPairA = selAEl.value;
+        Audio.playButton('toggle');
+      });
+    }
+    if (selBEl) {
+      selBEl.addEventListener('change', function () {
+        boardPairB = selBEl.value;
+        Audio.playButton('toggle');
+      });
+    }
+    const quickBtn = container.querySelector('#board-quick-btn');
+    if (quickBtn) {
+      quickBtn.addEventListener('click', function () {
+        attemptConnect(boardPairA, boardPairB);
+      });
+    }
+
+    const cancelSelBtn = container.querySelector('#board-cancel-sel');
+    if (cancelSelBtn) {
+      cancelSelBtn.addEventListener('click', function () {
+        boardSelected = null;
+        renderBoardModule(container, app, embeddedInHub);
+      });
+    }
+
+    // Remover fio pela lista abaixo
+    container.querySelectorAll('[data-remove-edge]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const ek = btn.dataset.removeEdge;
+        s.edges = s.edges.filter(function (x) { return x !== ek; });
+        Audio.playButton('danger');
+        boardFeedback = { type: 'is-hint', text: 'Fio desconectado.' };
+        State.save();
+        renderBoardModule(container, app, embeddedInHub);
       });
     });
 

@@ -773,6 +773,31 @@
     window.scrollTo({ top: 0, behavior: s.reducedMotion ? 'auto' : 'smooth' });
   }
 
+  /* Som tátil estilo investigação para TODOS os botões da interface */
+  document.addEventListener('pointerdown', function (ev) {
+    const target = ev.target && ev.target.closest ? ev.target.closest('button, summary, .photo-hotspot, [data-node]') : null;
+    if (!target || target.disabled) return;
+    if (target.id === 'intro-start-overlay') {
+      Audio.unlock();
+      Audio.playButton('primary');
+      return;
+    }
+    Audio.unlock();
+    if (target.classList.contains('btn-danger')) {
+      Audio.playButton('danger');
+    } else if (target.classList.contains('btn-primary')) {
+      Audio.playButton('primary');
+    } else if (target.classList.contains('nav-item') || target.classList.contains('doc-tab') || target.hasAttribute('data-nav')) {
+      Audio.playButton('nav');
+    } else if (target.classList.contains('chapter-card') || target.classList.contains('evidence-card') || target.classList.contains('board-node')) {
+      Audio.playButton('card');
+    } else if (target.classList.contains('icon-btn') || target.id === 'ch1-toggle-filter') {
+      Audio.playButton('toggle');
+    } else {
+      Audio.playButton('key');
+    }
+  }, { capture: true, passive: true });
+
   /* Delegação global de cliques para links de navegação / evidência */
   document.addEventListener('click', function (ev) {
     const navBtn = ev.target.closest('[data-nav]');
