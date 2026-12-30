@@ -583,6 +583,7 @@ window.OP2210.Chapters = (function () {
             <span class="stamp stamp-ok stamp-anim">TRANSCRIÇÃO RECUPERADA</span>
             <blockquote>“${esc(DATA.CH3_REVEAL_QUOTE)}”</blockquote>
             <p class="muted-sm">Evidência 002 (Abordagem Direta) adicionada ao inventário.</p>
+            <p class="mono-xs accent-text" style="margin:0.45rem 0 0;">OBS. DA PERÍCIA: nível de coragem no caixa atingiu recorde histórico deste turno.</p>
             <div class="btn-row" style="justify-content:center;margin-top:0.65rem;">
               <button type="button" class="btn btn-subtle" data-open-evidence="EV-002">Abrir EV-002</button>
             </div>
@@ -814,6 +815,7 @@ window.OP2210.Chapters = (function () {
           <div class="feedback-box is-ok">
             <strong>EVIDÊNCIA 003 ADICIONADA: REGISTRO DE CONTATO.</strong>
             A falha ocorreu durante a anotação feita pelo Indivíduo A — não no fornecimento pela Atendente B.
+            <span class="mono-xs accent-text" style="display:block;margin-top:0.4rem;">OBS. DA PERÍCIA: digitação 4/10 · persistência 10/10.</span>
             <div class="btn-row" style="margin-top:0.55rem;">
               <button type="button" class="btn btn-subtle" data-open-evidence="EV-003">Abrir EV-003</button>
             </div>
@@ -1016,6 +1018,7 @@ window.OP2210.Chapters = (function () {
           <div class="feedback-box is-ok">
             <strong>EVIDÊNCIA 004 ADICIONADA: APROXIMAÇÃO.</strong>
             O vínculo demonstrou intenção de continuidade — mas a variável da viagem aos EUA entrou no radar.
+            <span class="mono-xs accent-text" style="display:block;margin-top:0.4rem;">OBS. DA PERÍCIA: a equipe já tentou manter postura neutra, mas está ficando difícil.</span>
             <div class="btn-row" style="margin-top:0.55rem;">
               <button type="button" class="btn btn-subtle" data-open-evidence="EV-004">Abrir EV-004</button>
             </div>
@@ -1508,7 +1511,7 @@ window.OP2210.Chapters = (function () {
         Audio.playSuccess();
         boardFeedback = {
           type: 'is-ok',
-          text: 'Ligação simbólica descoberta! Da manteiga de cacau até o reencontro — o ciclo inteiro.'
+          text: 'Achado extra! Da manteiga de cacau até o reencontro — o álibi mais subestimado da história.'
         };
         State.save();
       } else {

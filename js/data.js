@@ -21,14 +21,14 @@ window.OP2210.DATA = {
     'Investigadora, você foi convocada para assumir a investigação de um acontecimento registrado em 2025. O arquivo foi encontrado incompleto e contém informações contraditórias, registros fragmentados e uma evidência aparentemente banal. Sua missão é reconstruir os fatos, identificar os envolvidos e descobrir o que realmente aconteceu. Não descarte nenhum detalhe. Às vezes, a pista mais importante está escondida no objeto mais comum.',
 
   RADIO_MESSAGES: [
-    'CANAL 04 · "Unidade 12 reportando retorno da zona sul. Nada consta no perímetro."',
-    'CANAL 02 · "Setor de arquivo pede revisão da caixa 18-B antes das 20h."',
-    'CANAL 07 · "Solicitação de perícia técnica para o dossiê 1904 foi deferida."',
-    'CANAL 01 · "Atenção plantão: microfone do terminal 3 com leve interferência."',
-    'CANAL 05 · "Central para Equipe Delta: café no corredor do 2º andar acabou de sair."',
-    'CANAL 03 · "Registro 2011 transferido para o setor de casos frios. Sem novidade."',
-    'CANAL 06 · "Checagem de câmeras comerciais na Av. Central concluída sem divergência."',
-    'CANAL 02 · "Lembrete interno: carimbar cópias físicas antes de subir ao arquivo geral."'
+    'CANAL 04 · "Unidade 12 reportando da zona sul: tudo calmo, só o trânsito e um café frio."',
+    'CANAL 02 · "Setor de arquivo pede revisão da caixa 18-B antes que alguém coloque pizza em cima."',
+    'CANAL 07 · "Perícia técnica deferida para o dossiê 1904. E sim, o estagiário esqueceu o carimbo de novo."',
+    'CANAL 01 · "Atenção plantão: se sumiu uma manteiga de cacau do almoxarifado, não olhem pra mim."',
+    'CANAL 05 · "Central para Equipe Delta: café no corredor do 2º andar acabou de sair. Corram antes que acabe."',
+    'CANAL 03 · "Registro 2011 foi pro setor de casos frios. A equipe também trouxe blusa."',
+    'CANAL 06 · "Checagem de câmeras na Av. Central concluída. Nenhuma fuga suspeita — só gente atrasada pro ônibus."',
+    'CANAL 02 · "Lembrete interno: anotar telefones com calma. Um dígito errado já deu trabalho demais por aqui."'
   ],
 
   CHAPTERS: [
@@ -272,8 +272,8 @@ window.OP2210.DATA = {
       name: 'Manteiga de Cacau',
       category: 'Cuidado Pessoal · Expositor do Caixa',
       isTarget: true,
-      note: 'Item pequeno em tubo âmbar-claro posicionado ao alcance direto do balcão principal.',
-      detail: 'Aparência comum. Código interno legível e etiqueta intacta. Nenhum indício de emergência médica — levanta dúvida sobre a real motivação da compra.'
+      note: 'Item pequeno em tubo âmbar-claro posicionado estrategicamente ao alcance do balcão principal.',
+      detail: 'Aparência inocente, valor baixo e ZERO indício de lábios rachados em estado crítico. Nível de suspeita de "compra-desculpa": 99,8%.'
     },
     {
       id: 'promo_poster',
@@ -282,7 +282,7 @@ window.OP2210.DATA = {
       isSecondary: true,
       docId: 'NOTA-201',
       note: 'Cartaz no balcão anunciando semana de cuidado labial. O carimbo de data coincide com o período do atendimento registrado.',
-      detail: 'Confirma que o expositor ao lado do caixa estava em destaque naquele dia específico.'
+      detail: 'Confirma que o expositor estava em destaque naquele dia — dando o álibi perfeito para o Indivíduo A.'
     },
     {
       id: 'clock',
@@ -290,38 +290,38 @@ window.OP2210.DATA = {
       category: 'Pista Secundária',
       isSecondary: true,
       docId: 'NOTA-202',
-      note: 'Relógio interno parado na imagem de referência às 17:58.',
+      note: 'Relógio interno marcando 17:58. O único equipamento desta sala que estava realmente trabalhando na hora certa.',
       detail: 'Horário compatível com o registro LOG-103 e com a FOTO-102.'
     },
     {
       id: 'register',
       name: 'Caixa Registradora',
       category: 'Observação',
-      note: 'Terminal de pagamento comum. O diálogo mais importante do arquivo ocorreu exatamente diante deste equipamento.'
+      note: 'Terminal de pagamento comum. Testemunha silenciosa de uma das abordagens mais ousadas já registradas neste turno.'
     },
     {
       id: 'vitamins',
       name: 'Prateleira de Vitaminas',
       category: 'Observação',
-      note: 'Frascos organizados e sem movimentação fora do padrão. Nenhum vínculo com o atendimento.'
+      note: 'Frascos perfeitamente alinhados. Pelo visto, ninguém entrou ali procurando vitamina C — o foco era outra receita.'
     },
     {
       id: 'sunscreen',
       name: 'Protetor Solar',
       category: 'Observação',
-      note: 'Itens intactos na gôndola lateral. Fora do raio citado no depoimento.'
+      note: 'Intacto na gôndola lateral. E olha que nem o FPS 70 protegeria o Indivíduo A do que aconteceu nesse balcão.'
     },
     {
       id: 'firstaid',
       name: 'Curativos e Bandagens',
       category: 'Observação',
-      note: 'Prateleira de primeiros socorros. Nenhuma evidência relevante registrada aqui.'
+      note: 'Seção de primeiros socorros. Infelizmente, a farmácia não vende band-aid para nervo na hora de pedir telefone.'
     },
     {
       id: 'gel',
       name: 'Álcool em Gel',
       category: 'Observação',
-      note: 'Dispenser de uso comum na entrada do balcão. Sem relevância para o objeto investigado.'
+      note: 'Dispenser intacto na ponta do balcão. Higieniza as mãos em 99,9%, mas não removeu o nervosismo da anotação.'
     }
   ],
 
@@ -599,10 +599,30 @@ window.OP2210.DATA = {
   /* ---------------- RELATÓRIO FINAL (REVELAÇÃO!) ---------------- */
   FINAL_REPORT: {
     verdict:
-      'Após análise dos registros, a equipe concluiu que não houve crime, fraude ou operação clandestina. O acontecimento investigado foi o início de uma relação entre duas pessoas.',
+      'Após análise minuciosa dos registros, a equipe concluiu que não houve fraude financeira ou operação clandestina — mas um único crime grave foi devidamente registrado neste dossiê.',
     identities: {
       a: { codename: 'INDIVÍDUO A', real: 'KEVIN' },
       b: { codename: 'ATENDENTE B', real: 'IARA' }
+    },
+    boletim: {
+      code: 'BO Nº 2210/2025',
+      crimeTitle: 'VOCÊ ROUBOU O CORAÇÃO DO KEVIN',
+      crimeSubtitle: 'E saiu da farmácia sem passar no caixa — nem deixou recibo.',
+      article: 'ART. 2210 — Furto qualificado de coração com agravante de sorriso atrás do balcão.',
+      suspect: 'Iara (codinome: "A atendente mais perigosa da Ponto Farma")',
+      victim: 'Kevin (que se recusa terminantemente a retirar a queixa e afirma que gostou do assalto)',
+      accomplices: '1 manteiga de cacau usada como disfarce, 1 dígito teimoso que quase atrapalhou tudo, 5 meses de fuso horário e um esconderijo muito bem planejado.',
+      sentence: 'Prisão perpétua ao lado do Kevin — sem direito a fiança, com direito vitalício a abraços, risadas, saudade bem paga e manteiga de cacau ilimitada.',
+      offenses: [
+        { code: 'INF-01', title: 'Disfarce de baixo orçamento', text: 'A vítima comprou uma manteiga de cacau sem nem checar o preço. Claramente não era urgência dermatológica.' },
+        { code: 'INF-02', title: 'Sinceridade em excesso no caixa', text: 'Confessou na cara dura que só queria o número dela. Resultado: saiu sem álibi, mas com o contato.' },
+        { code: 'INF-03', title: 'Dígito foragido', text: 'Errou um único número na hora de anotar e rendeu o áudio mais lendário já anexado a este arquivo.' },
+        { code: 'INF-04', title: 'Reincidência afetiva', text: 'Um encontro virou dois, dois viraram pedido de namoro — e junto veio o plot twist do intercâmbio.' },
+        { code: 'INF-05', title: 'Resistência internacional', text: 'Nem 5 meses e milhares de quilômetros entre Brasil e EUA deram conta de arquivar esse processo.' },
+        { code: 'INF-06', title: 'Emboscada no reencontro', text: 'Se escondeu para fazer surpresa na volta, quase causando um colapso cardíaco na vítima (de felicidade).' }
+      ],
+      bailResponse: 'FIANÇA NEGADA! O tribunal informa que o Kevin não aceita devolução e já perdeu a chave da cela.',
+      confessResponse: 'CONFISSÃO REGISTRADA! Sentença confirmada em definitivo: juntos, sem prazo de encerramento.'
     },
     chronicle: [
       'Tudo começou atrás do balcão da farmácia Ponto Farma. Kevin viu Iara trabalhando e decidiu usar a compra de uma manteiga de cacau como pretexto para puxar conversa.',

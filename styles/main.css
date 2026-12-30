@@ -2849,6 +2849,129 @@ html:has(dialog[open]) {
   color: #fde8e8;
 }
 
+/* Boletim de Ocorrência / Ficha Criminal (humor no Relatório Final) */
+.boletim-card {
+  margin: 1.25rem 0;
+  padding: 1.15rem;
+  border-radius: var(--radius);
+  border: 1.5px dashed var(--gold-bright);
+  background: linear-gradient(155deg, rgba(58, 22, 24, 0.42), rgba(24, 18, 16, 0.88));
+  box-shadow: inset 0 0 28px rgba(235, 186, 92, 0.08);
+}
+
+.boletim-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--gold-border);
+}
+
+.boletim-crime-title {
+  margin: 0.2rem 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 5.2vw, 2rem);
+  letter-spacing: 0.04em;
+  line-height: 1.04;
+  color: #fde4a4;
+}
+
+.boletim-crime-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.boletim-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+  margin: 0.9rem 0;
+}
+
+@media (min-width: 600px) {
+  .boletim-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.boletim-grid > div {
+  padding: 0.68rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.boletim-grid dt {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+}
+
+.boletim-grid dd {
+  margin: 0.24rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink-main);
+}
+
+.boletim-sentence {
+  padding: 0.82rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-border);
+  border-left: 3px solid var(--gold-bright);
+  background: rgba(242, 200, 112, 0.09);
+  margin-bottom: 0.9rem;
+}
+
+.boletim-sentence p {
+  margin: 0.28rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.52;
+  color: var(--ink-main);
+}
+
+.boletim-offenses {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.95rem;
+}
+
+@media (min-width: 600px) {
+  .boletim-offenses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.offense-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.65rem 0.78rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: rgba(8, 7, 10, 0.42);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.offense-item strong {
+  color: var(--ink-main);
+  font-size: 0.86rem;
+}
+
+.boletim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}
+
 /* Callback visual sutil da manteiga de cacau em capítulos posteriores */
 .cocoa-callback {
   display: inline-flex;

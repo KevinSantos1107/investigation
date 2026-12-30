@@ -280,11 +280,13 @@
     const nextUnlocked = DATA.CHAPTERS.find(function (c) {
       return State.isChapterUnlocked(c.id) && !State.isChapterCompleted(c.id);
     });
-    const caseStatus = s.finale.visited
-      ? 'HISTÓRIA EM ANDAMENTO'
-      : s.report.unlocked
-        ? 'ARQUIVO AUTORIZADO'
-        : 'NÃO SOLUCIONADO';
+    const caseStatus = s.report.declassified
+      ? 'CORAÇÃO ROUBADO'
+      : s.finale.visited
+        ? 'HISTÓRIA EM ANDAMENTO'
+        : s.report.unlocked
+          ? 'ARQUIVO AUTORIZADO'
+          : 'NÃO SOLUCIONADO';
 
     const chapterCards = DATA.CHAPTERS.map(function (ch) {
       const unlocked = State.isChapterUnlocked(ch.id);
@@ -503,7 +505,65 @@
     State.save();
 
     const fr = DATA.FINAL_REPORT;
+    const bo = fr.boletim;
     const rev = Boolean(s.report.declassified);
+
+    const boletimHtml = rev && bo
+      ? `
+        <section class="boletim-card" aria-label="Boletim de Ocorrência">
+          <div class="boletim-top">
+            <div>
+              <span class="mono-xs accent-text">${esc(bo.code)} · REGISTRO ESPECIAL</span>
+              <h2 class="boletim-crime-title">${esc(bo.crimeTitle)}</h2>
+              <p class="boletim-crime-sub">${esc(bo.crimeSubtitle)}</p>
+            </div>
+            <span class="stamp stamp-confidential stamp-anim">CULPADA</span>
+          </div>
+
+          <dl class="boletim-grid">
+            <div>
+              <dt>ENQUADRAMENTO</dt>
+              <dd>${esc(bo.article)}</dd>
+            </div>
+            <div>
+              <dt>SUSPEITA PRINCIPAL</dt>
+              <dd>${esc(bo.suspect)}</dd>
+            </div>
+            <div>
+              <dt>VÍTIMA</dt>
+              <dd>${esc(bo.victim)}</dd>
+            </div>
+            <div>
+              <dt>CÚMPLICES</dt>
+              <dd>${esc(bo.accomplices)}</dd>
+            </div>
+          </dl>
+
+          <div class="boletim-sentence">
+            <span class="mono-xs accent-text">PENA APLICADA · SEM FIANÇA</span>
+            <p>${esc(bo.sentence)}</p>
+          </div>
+
+          <div class="boletim-offenses">
+            ${bo.offenses.map(function (of) {
+              return `
+                <div class="offense-item">
+                  <span class="mono-xs accent-text">${esc(of.code)}</span>
+                  <strong>${esc(of.title)}</strong>
+                  <span>${esc(of.text)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="boletim-actions">
+            <button type="button" class="btn btn-primary" id="btn-bo-confess">Registrar Confissão</button>
+            <button type="button" class="btn btn-subtle" id="btn-bo-bail">Tentar Pagar Fiança</button>
+          </div>
+          <div id="bo-verdict-reply" class="feedback-box is-hint" hidden></div>
+        </section>
+      `
+      : '';
 
     els.viewport.innerHTML = `
       <div class="chapter-topbar">
@@ -539,6 +599,8 @@
             </button>
           </div>
         ` : `
+          ${boletimHtml}
+
           <div class="chronicle-text">
             ${fr.chronicle.map(function (p) { return `<p>${esc(p)}</p>`; }).join('')}
           </div>
@@ -563,6 +625,31 @@
         Audio.playSuccess();
         syncChrome();
         renderReport();
+      });
+    }
+
+    const boReply = document.getElementById('bo-verdict-reply');
+    const confessBtn = document.getElementById('btn-bo-confess');
+    if (confessBtn && boReply && bo) {
+      confessBtn.addEventListener('click', function () {
+        Audio.playStamp();
+        Audio.playSuccess();
+        boReply.hidden = false;
+        boReply.className = 'feedback-box is-ok';
+        boReply.textContent = bo.confessResponse;
+        toast('Confissão registrada no BO 2210!');
+      });
+    }
+
+    const bailBtn = document.getElementById('btn-bo-bail');
+    if (bailBtn && boReply && bo) {
+      bailBtn.addEventListener('click', function () {
+        Audio.playError();
+        Audio.vibrate([30, 25, 30]);
+        boReply.hidden = false;
+        boReply.className = 'feedback-box is-error';
+        boReply.textContent = bo.bailResponse;
+        toast('Fiança negada pelo tribunal.');
       });
     }
   }
