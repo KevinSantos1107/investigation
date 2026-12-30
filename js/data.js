@@ -260,9 +260,9 @@ window.OP2210.DATA = {
   ],
 
   CH1_HINTS: [
-    'Compare a janela de horário do LOG-103 (17h40–18h20) com o expediente do DOC-105.',
-    'Abra a FOTO-102 e ative o filtro de contraste para revelar as letras do letreiro.',
-    'Descarte a Drogaria Sol Nascente na checagem cruzada e confirme o estabelecimento que fecha às 22h.'
+    'Nem tudo o que foi anexado ao dossiê pertence à mesma noite. Vale conferir os horários antes de confiar em qualquer endereço.',
+    'Alguns registros parecem incompletos apenas por falta de nitidez — experimente ajustar a visualização fotográfica da fachada.',
+    'Cruze o horário de funcionamento do DOC-105 (fecha às 17h30) com a janela real (17h40–18h20) e confirme o único local aberto até as 22h.'
   ],
 
   /* ---------------- CAPÍTULO 2 ---------------- */
@@ -326,9 +326,9 @@ window.OP2210.DATA = {
   ],
 
   CH2_HINTS: [
-    'O depoimento menciona "um item pequeno próximo ao balcão", no setor de cuidado pessoal.',
-    'Inspecione o cartaz promocional e a pequena bandeja de produtos labiais ao lado do caixa.',
-    'Procure o pequeno tubo vertical na bandeja sobre o balcão principal, logo ao lado da caixa registradora.'
+    'Esqueça as gôndolas mais distantes por um instante. A cena mais importante aconteceu onde quem compra e quem atende se encontram.',
+    'Um pequeno detalhe visual sobre o balcão parece fora do padrão — vale ler o cartaz próximo antes de concluir sua varredura.',
+    'Examine a bandeja escura de cuidado labial sobre o balcão principal, entre o cartaz promocional e o caixa.'
   ],
 
   /* ---------------- CAPÍTULO 3 ---------------- */
@@ -381,15 +381,15 @@ window.OP2210.DATA = {
     'Eu não vim aqui para pegar a manteiga de cacau... vim para pegar seu número.',
 
   CH3_HINTS_AUDIO: [
-    'Pense na ordem natural de uma compra simples na farmácia até a hora do pagamento.',
-    'Descarte termos que não aparecem no registro do Capítulo 2 (como receita ou estacionamento).',
-    'A primeira lacuna é o próprio produto da EVIDÊNCIA 001; a segunda é onde a Atendente B trabalha.'
+    'Leia o diálogo em voz alta mentalmente: há palavras no banco que sequer fazem sentido dentro daquela conversa.',
+    'Um dos fragmentos retoma o objeto recém-coletado; os outros seguem o fluxo de quem pede, é atendido e muda de assunto no final.',
+    'A primeira lacuna é o item da EVIDÊNCIA 001; a segunda é o local do atendimento; a terceira antecede a revelação na hora do pagamento.'
   ],
 
   CH3_HINTS_TIMELINE: [
-    'Comece por quem chega ao local e depois por quem responde ao atendimento.',
-    'O produto só pode ser entregue depois de ser solicitado.',
-    'A frase registrada na transcrição aconteceu somente no momento final, junto ao pagamento.'
+    'Imagine-se filmando a cena sem cortes. O que precisa acontecer fisicamente antes que uma conversa sequer comece?',
+    'Repare que há uma diferença entre pedir algo e recebê-lo — e o momento inesperado não acontece logo na chegada.',
+    'Comece pela aproximação e início do atendimento; o pedido vem antes da entrega, e a declaração inesperada fecha a sequência.'
   ],
 
   /* ---------------- CAPÍTULO 4 ---------------- */
@@ -418,9 +418,9 @@ window.OP2210.DATA = {
   ],
 
   CH4_HINTS: [
-    'Dica 1/3 — O dígito ausente é um número ímpar menor que 5 (restam apenas 1 ou 3).',
-    'Dica 2/3 — No rascunho original, o traço preservado é vertical e reto — sem curvas.',
-    'Dica 3/3 — A soma de controle dos quatro últimos dígitos (7 + 2 + [?] + 8) precisa resultar exatamente em 18.'
+    'Dica 1/3 — A marca borrada no rascunho ainda deixa perceber um traço simples e enxuto. Não parece um algarismo cheio de curvas.',
+    'Dica 2/3 — O dígito perdido é ímpar e está na primeira metade da escala numérica (entre 1 e 5).',
+    'Dica 3/3 — Regra de conferência do terminal: os quatro últimos dígitos (7 + 2 + [?] + 8) precisam somar exatamente 18.'
   ],
 
   /* ---------------- CAPÍTULO 5 ---------------- */
@@ -478,9 +478,9 @@ window.OP2210.DATA = {
   ],
 
   CH5_HINTS: [
-    'Pense primeiro no evento que deu origem a tudo dentro da Ponto Farma.',
-    'As conversas só puderam começar depois que o contato foi trocado e corrigido.',
-    'O primeiro encontro acontece cerca de 1 semana após a farmácia; a declaração vem no segundo.'
+    'Cada registro funciona como uma consequência direta do anterior. Quebre a sequência perguntando: "o que tornou isso possível?"',
+    'Um diálogo contínuo só pode começar depois que o problema de anotação do capítulo anterior foi resolvido.',
+    'Siga a linha: balcão → contato corrigido → conversas → primeiro encontro (~1 semana) → segundo encontro e declaração.'
   ],
 
   /* ---------------- CAPÍTULO 6 ---------------- */
@@ -535,9 +535,9 @@ window.OP2210.DATA = {
   ],
 
   CH6_HINTS: [
-    'Primeiro ocorre o aviso da viagem (ainda 2 semanas antes do embarque).',
-    'A despedida com a frase "te amo" acontece exatamente no dia do embarque no aeroporto.',
-    'O período de saudade cobre os 5 meses; a surpresa de se esconder ocorre no retorno.'
+    'Preste atenção nos verbos de tempo dentro de cada ponto do mapa: há algo anunciado antes, algo no momento da partida, um intervalo e o desfecho.',
+    'A distância durou meses inteiros; o momento no aeroporto marca exatamente a transição entre o anúncio e a saudade.',
+    'Ordem das etapas: aviso (2 semanas antes) → despedida (dia do embarque) → distância (5 meses) → reencontro (retorno).'
   ],
 
   /* ---------------- CAPÍTULO 7 ---------------- */

@@ -308,7 +308,7 @@ window.OP2210.Chapters = (function () {
           renderCh1(container, app);
         } else {
           s.attempts += 1;
-          if (s.attempts >= 1 && s.hintLevel < DATA.CH1_HINTS.length) {
+          if (s.attempts >= 2 && s.hintLevel < DATA.CH1_HINTS.length) {
             s.hintLevel += 1;
           }
           Audio.playError();
@@ -316,8 +316,8 @@ window.OP2210.Chapters = (function () {
             type: 'is-error',
             text:
               s.selectedLocation === 'sol_nascente'
-                ? 'Incompatível! A Drogaria Sol Nascente fecha às 17h30 e não corresponde à FOTO-102.'
-                : 'Incompatível! Este endereço não aparece dentro do raio registrado no LOG-103.'
+                ? 'Os registros não fecham com este endereço. Confira os horários e a fachada com calma.'
+                : 'Este estabelecimento não aparece nos registros de localização deste caso.'
           };
           State.save();
           renderCh1(container, app);
@@ -652,7 +652,7 @@ window.OP2210.Chapters = (function () {
           renderCh3(container, app);
         } else {
           s.audioAttempts += 1;
-          if (s.audioAttempts >= 1 && s.audioHintLevel < DATA.CH3_HINTS_AUDIO.length) {
+          if (s.audioAttempts >= 2 && s.audioHintLevel < DATA.CH3_HINTS_AUDIO.length) {
             s.audioHintLevel += 1;
           }
           Audio.playError();
@@ -715,7 +715,7 @@ window.OP2210.Chapters = (function () {
           renderCh3(container, app);
         } else {
           s.timelineAttempts += 1;
-          if (s.timelineAttempts >= 1 && s.timelineHintLevel < DATA.CH3_HINTS_TIMELINE.length) {
+          if (s.timelineAttempts >= 2 && s.timelineHintLevel < DATA.CH3_HINTS_TIMELINE.length) {
             s.timelineHintLevel += 1;
           }
           Audio.playError();
@@ -918,20 +918,21 @@ window.OP2210.Chapters = (function () {
         } else {
           s.attempts += 1;
           const n = Number(s.selectedDigit);
-          if (s.hintLevel < DATA.CH4_HINTS.length) {
+          if (s.attempts >= 2 && s.hintLevel < DATA.CH4_HINTS.length) {
             s.hintLevel += 1;
           }
           Audio.playError();
           Audio.vibrate([45, 30, 45]);
           ch4Shake = true;
-          const sum = 7 + 2 + n + 8;
-          const hintPar = n % 2 === 1 ? 'ímpar (paridade correta)' : 'par (tente um dígito ímpar)';
           const mutedNote = Audio.isMuted() ? ' (Áudio silenciado — toque em "Ouvir áudio recebido" acima.)' : '';
+          const msg = s.attempts >= 2
+            ? `Dígito ${n} não confere com a linha registrada. Se precisar, use o botão de dica abaixo.${mutedNote}`
+            : `Dígito ${n} levou à linha errada. Ouça a gravação e revise os logs do terminal antes de tentar novamente.${mutedNote}`;
           ch4Feedback = {
             type: 'is-error',
             isWrongNumber: true,
             wrongDigit: s.selectedDigit,
-            text: `Falha com o dígito ${n}: soma dos 4 últimos = ${sum} · dígito ${hintPar}.${mutedNote}`
+            text: msg
           };
           // Dispara o áudio real do número errado imediatamente
           ch4VoicePlaying = Audio.playVoice(DATA.CH4_WRONG_AUDIO_SRC, false, function (playing) {
@@ -1089,7 +1090,7 @@ window.OP2210.Chapters = (function () {
           renderCh5(container, app);
         } else {
           s.attempts += 1;
-          if (s.hintLevel < DATA.CH5_HINTS.length) s.hintLevel += 1;
+          if (s.attempts >= 2 && s.hintLevel < DATA.CH5_HINTS.length) s.hintLevel += 1;
           Audio.playError();
           ch5Feedback = {
             type: 'is-error',
@@ -1279,7 +1280,7 @@ window.OP2210.Chapters = (function () {
           renderCh6(container, app);
         } else {
           s.attempts += 1;
-          if (s.hintLevel < DATA.CH6_HINTS.length) s.hintLevel += 1;
+          if (s.attempts >= 2 && s.hintLevel < DATA.CH6_HINTS.length) s.hintLevel += 1;
           Audio.playError();
           ch6Feedback = {
             type: 'is-error',
@@ -1298,6 +1299,8 @@ window.OP2210.Chapters = (function () {
   let boardSelected = null;
   let boardPairA = '';
   let boardPairB = '';
+  let boardHintLevel = 0;
+  let boardHintTargetKey = '';
   let dragFrom = null;
   let dragPoint = null;
   let replayOpen = false;
@@ -1570,6 +1573,8 @@ window.OP2210.Chapters = (function () {
       if (isRequired) {
         s.edges.push(key);
         s.hintPair = null;
+        boardHintLevel = 0;
+        boardHintTargetKey = '';
         boardPairA = '';
         boardPairB = '';
         Audio.playConnect();
@@ -1720,18 +1725,38 @@ window.OP2210.Chapters = (function () {
         const missing = DATA.BOARD_REQUIRED_EDGES.find(function (p) {
           return !s.edges.includes(State.edgeKey(p[0], p[1]));
         });
-        if (missing) {
-          s.hintPair = missing;
-          Audio.playScan();
-          const a = DATA.BOARD_NODES.find(function (n) { return n.id === missing[0]; });
-          const b = DATA.BOARD_NODES.find(function (n) { return n.id === missing[1]; });
+        if (!missing) return;
+        const mKey = State.edgeKey(missing[0], missing[1]);
+        if (boardHintTargetKey !== mKey) {
+          boardHintTargetKey = mKey;
+          boardHintLevel = 1;
+        } else {
+          boardHintLevel = Math.min(3, boardHintLevel + 1);
+        }
+        Audio.playScan();
+        const a = DATA.BOARD_NODES.find(function (n) { return n.id === missing[0]; });
+        const b = DATA.BOARD_NODES.find(function (n) { return n.id === missing[1]; });
+        if (boardHintLevel === 1) {
+          s.hintPair = null;
           boardFeedback = {
             type: 'is-hint',
-            text: `Dica: os dois cartões destacados (${a.label} e ${b.label}) se ligam diretamente na sequência.`
+            text: 'Dica 1/3: Pense na ordem real em que os fatos aconteceram — cada cartão liga apenas ao seu vizinho imediato no tempo.'
           };
-          State.save();
-          renderBoardModule(container, app, embeddedInHub);
+        } else if (boardHintLevel === 2) {
+          s.hintPair = [missing[0]];
+          boardFeedback = {
+            type: 'is-hint',
+            text: `Dica 2/3: O cartão destacado (${a.label}) ainda precisa de um fio saindo dele para o próximo passo.`
+          };
+        } else {
+          s.hintPair = missing;
+          boardFeedback = {
+            type: 'is-hint',
+            text: `Dica 3/3: Conecte ${a.label} diretamente a ${b.label}.`
+          };
         }
+        State.save();
+        renderBoardModule(container, app, embeddedInHub);
       });
     }
 
