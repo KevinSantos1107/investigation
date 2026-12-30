@@ -773,6 +773,19 @@
     window.scrollTo({ top: 0, behavior: s.reducedMotion ? 'auto' : 'smooth' });
   }
 
+  /* Desbloqueio silencioso da trilha sonora ao primeiro toque em qualquer área após a cutscene */
+  document.addEventListener('pointerdown', function () {
+    const s = State.get();
+    if (s.bootComplete && !Audio.isMuted()) {
+      Audio.unlock();
+      if (s.currentView === 'finale' || (s.currentView === 'report' && s.report.declassified)) {
+        Audio.setMode('romantic');
+      } else {
+        Audio.setMode('police');
+      }
+    }
+  }, { passive: true });
+
   /* Som tátil estilo investigação para TODOS os botões da interface */
   document.addEventListener('pointerdown', function (ev) {
     const target = ev.target && ev.target.closest ? ev.target.closest('button, summary, .photo-hotspot, [data-node]') : null;
