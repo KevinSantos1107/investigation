@@ -248,12 +248,16 @@ window.OP2210.Art = {
       return `<img class="ev-real-prop" src="assets/ev-gravador.png" alt="Gravador de voz recuperado" style="width:${Math.round(s * 0.62)}px;height:auto;max-height:${s}px;" loading="lazy" />`;
     }
     if (evId === 'EV-003') {
+      const targetDigit =
+        window.OP2210 && window.OP2210.State
+          ? window.OP2210.State.getCh4TargetDigit()
+          : '1';
       return `
         <svg viewBox="0 0 80 80" width="${s}" height="${s}" aria-hidden="true">
           <rect x="20" y="8" width="40" height="64" rx="7" fill="#121c2c" stroke="#d4a853" stroke-width="2"/>
           <rect x="26" y="18" width="28" height="36" rx="2" fill="#09101a" stroke="#425470"/>
           <text x="40" y="34" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#e5be6a">72_8</text>
-          <text x="40" y="47" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#f3e5c7">→ 1</text>
+          <text x="40" y="47" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#f3e5c7">→ ${targetDigit}</text>
           <circle cx="40" cy="63" r="3" fill="#c59b4e"/>
         </svg>`;
     }

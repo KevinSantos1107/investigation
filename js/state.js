@@ -58,6 +58,7 @@ window.OP2210.State = (function () {
       },
       ch4: {
         selectedDigit: '',
+        targetDigit: '1',
         triedDigits: [],
         readLogs: [],
         attempts: 0,
@@ -198,6 +199,19 @@ window.OP2210.State = (function () {
     return false;
   }
 
+  function getCh4TargetDigit() {
+    const t = data.ch4 && data.ch4.targetDigit;
+    return t === '3' ? '3' : (window.OP2210.DATA.CH4_SOLUTION_DIGIT || '1');
+  }
+
+  function getCh4FullPhone() {
+    return (
+      window.OP2210.DATA.CH4_MASKED_DISPLAY +
+      getCh4TargetDigit() +
+      window.OP2210.DATA.CH4_SUFFIX_DIGIT
+    );
+  }
+
   function getRankLabel() {
     if (data.report.declassified) return 'Cúmplice Oficial';
     const done = data.completedChapters.length;
@@ -288,6 +302,8 @@ window.OP2210.State = (function () {
     markEvidencesSeen: markEvidencesSeen,
     markFilesSeen: markFilesSeen,
     unlockEasterEgg: unlockEasterEgg,
+    getCh4TargetDigit: getCh4TargetDigit,
+    getCh4FullPhone: getCh4FullPhone,
     getRankLabel: getRankLabel,
     completeChapter: completeChapter,
     isChapterUnlocked: isChapterUnlocked,

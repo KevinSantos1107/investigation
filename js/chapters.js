@@ -850,7 +850,10 @@ window.OP2210.Chapters = (function () {
   function renderCh4(container, app) {
     const s = State.get().ch4;
     if (!Array.isArray(s.triedDigits)) s.triedDigits = [];
-    const digitShown = s.solved ? DATA.CH4_SOLUTION_DIGIT : s.selectedDigit || '_';
+    const targetDigit = State.getCh4TargetDigit();
+    const activeHints = targetDigit === '3' ? DATA.CH4_HINTS_ALT3 : DATA.CH4_HINTS;
+    const hintsUnlocked = s.attempts >= 1 || s.solved;
+    const digitShown = s.solved ? targetDigit : s.selectedDigit || '_';
     const isWrongShown = Boolean(ch4Feedback && ch4Feedback.type === 'is-error' && ch4Feedback.wrongDigit !== undefined);
     const voicePct = ch4VoiceDur > 0 ? Math.min(100, (ch4VoiceCur / ch4VoiceDur) * 100) : 0;
     const waveBars = Array.from({ length: 18 }, function (_, i) {
@@ -934,8 +937,8 @@ window.OP2210.Chapters = (function () {
           <button type="button" class="btn btn-primary btn-lg" id="ch4-confirm" ${s.solved || ch4Dialing ? 'disabled' : ''}>
             ${ch4Dialing ? 'Chamando...' : s.solved ? 'Registro Confirmado' : 'Confirmar Registro'}
           </button>
-          <button type="button" class="btn btn-subtle" id="ch4-hint-btn" ${s.hintLevel >= DATA.CH4_HINTS.length || s.solved ? 'disabled' : ''}>
-            Pedir Dica (${s.hintLevel}/${DATA.CH4_HINTS.length})
+          <button type="button" class="btn btn-subtle" id="ch4-hint-btn" ${!hintsUnlocked || s.hintLevel >= activeHints.length || s.solved ? 'disabled' : ''}>
+            ${!hintsUnlocked ? 'Dica (faça 1 tentativa)' : `Pedir Dica (${s.hintLevel}/${activeHints.length})`}
           </button>
         </div>
 
@@ -950,7 +953,7 @@ window.OP2210.Chapters = (function () {
             </div>
           </div>
         ` : ''}
-        ${renderHintsBox(DATA.CH4_HINTS, s.hintLevel, 'Dicas de recuperação')}
+        ${hintsUnlocked ? renderHintsBox(activeHints, s.hintLevel, 'Dicas de recuperação') : ''}
       </div>
 
       <div class="panel">
@@ -1022,8 +1025,10 @@ window.OP2210.Chapters = (function () {
     const hintBtn = container.querySelector('#ch4-hint-btn');
     if (hintBtn) {
       hintBtn.addEventListener('click', function () {
+        if (s.attempts < 1) return;
         Audio.playKey();
-        s.hintLevel = Math.min(DATA.CH4_HINTS.length, s.hintLevel + 1);
+        const curHints = State.getCh4TargetDigit() === '3' ? DATA.CH4_HINTS_ALT3 : DATA.CH4_HINTS;
+        s.hintLevel = Math.min(curHints.length, s.hintLevel + 1);
         State.save();
         renderCh4(container, app);
       });
@@ -1049,7 +1054,13 @@ window.OP2210.Chapters = (function () {
 
         setTimeout(function () {
           ch4Dialing = false;
-          if (chosen === DATA.CH4_SOLUTION_DIGIT) {
+          // Garante que ela NUNCA acerte de primeira: se o 1º palpite for 1, o alvo muda para 3!
+          if (s.attempts === 0) {
+            s.targetDigit = chosen === '1' ? '3' : '1';
+          }
+          const curTarget = State.getCh4TargetDigit();
+          const curHints = curTarget === '3' ? DATA.CH4_HINTS_ALT3 : DATA.CH4_HINTS;
+          if (chosen === curTarget) {
             Audio.stopVoice();
             ch4VoicePlaying = false;
             s.solved = true;
@@ -1068,7 +1079,7 @@ window.OP2210.Chapters = (function () {
               s.triedDigits.push(chosen);
             }
             const n = Number(chosen);
-            if (s.attempts >= 2 && s.hintLevel < DATA.CH4_HINTS.length) {
+            if (s.attempts >= 2 && s.hintLevel < curHints.length) {
               s.hintLevel += 1;
             }
             Audio.playError();

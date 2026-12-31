@@ -3322,6 +3322,7 @@ html:has(dialog[open]) {
 .chat-bubble p {
   margin: 0.18rem 0;
   color: var(--ink-main);
+  white-space: pre-line;
 }
 
 .chat-bubble.is-a {

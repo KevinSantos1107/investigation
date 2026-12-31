@@ -423,6 +423,12 @@ window.OP2210.DATA = {
     'Dica 3/3 — Regra de conferência do terminal: os quatro últimos dígitos (7 + 2 + [?] + 8) precisam somar exatamente 18.'
   ],
 
+  CH4_HINTS_ALT3: [
+    'Dica 1/3 — A marca borrada no rascunho ainda deixa perceber um traço sinuoso, com duas curvas abertas à esquerda.',
+    'Dica 2/3 — O dígito perdido é ímpar, está na primeira metade da escala numérica (entre 1 e 5) e é maior que 1.',
+    'Dica 3/3 — Regra de conferência do terminal: os quatro últimos dígitos (7 + 2 + [?] + 8) precisam somar exatamente 20.'
+  ],
+
   /* ---------------- CAPÍTULO 5 ---------------- */
   CH5_DOCS: [
     {
@@ -432,10 +438,10 @@ window.OP2210.DATA = {
       tag: 'PÓS-CORREÇÃO',
       type: 'chat',
       messages: [
-        { from: 'a', time: '19:42', text: 'Oi... sobre aquela manteiga de cacau: dessa vez eu anotei o número certo.' },
-        { from: 'b', time: '19:45', text: 'HAHAHAHA finalmente! Já tava achando que você tinha errado de farmácia.' },
-        { from: 'a', time: '19:46', text: 'De farmácia não errei. Só da digitação mesmo.' },
-        { from: 'b', time: '19:48', text: 'Ainda bem que você não desistiu.' }
+        { from: 'a', time: '19:42', text: 'Oii, tudo bem?\nSou eu quem estava aí na farmácia agora há pouco kkkkk' },
+        { from: 'b', time: '19:45', text: 'hahaha finalmente! Por essa demora até arrependi de não ter deixado a entregadora, Bruna, te seguir para saber onde vc mora kkkkk' },
+        { from: 'a', time: '19:46', text: 'Meio que eu anotei o seu número errado e tive que sair procurando de diversas formas😅' },
+        { from: 'b', time: '19:48', text: 'Ainda bem que vc não desistiu' }
       ],
       body: [
         'Após corrigir o único dígito divergente do registro, o contato finalmente chegou ao destino.'
@@ -449,9 +455,9 @@ window.OP2210.DATA = {
       type: 'chat',
       messages: [
         { from: 'b', time: '21:10', text: 'E aí, a manteiga de cacau pelo menos funcionou?' },
-        { from: 'a', time: '21:11', text: 'Funcionou melhor do que eu planejei. Tô falando com você.' },
-        { from: 'b', time: '21:12', text: 'Tá ficando perigoso esse seu argumento.' },
-        { from: 'a', time: '21:13', text: 'Então vamos resolver isso pessoalmente essa semana?' }
+        { from: 'a', time: '21:11', text: 'Sim, mas o melhor hidratante para a minha boca seria um beijo seu😝' },
+        { from: 'b', time: '21:12', text: 'Ah é? E você sempre faz propaganda tão convincente assim ou é só pro meu balcão? kkkkk' },
+        { from: 'a', time: '21:13', text: 'Só pro seu balcão. Que tal a gente testar essa teoria fora da farmácia essa semana?' }
       ],
       body: [
         'Os registros mostram mensagens cada vez mais frequentes nos dias seguintes, com risadas e curiosidade mútua.'
@@ -464,7 +470,8 @@ window.OP2210.DATA = {
       tag: '~1 SEMANA DEPOIS',
       body: [
         'Aproximadamente uma semana após o atendimento no balcão da Ponto Farma, os envolvidos se encontraram fora da farmácia.',
-        'O registro aponta conversa fluida e clara disposição de ambos para repetir o encontro.'
+        'O registro aponta conversa fluida e clara disposição de ambos para repetir o encontro.',
+        'Observação anexa (sigilosa): há relato de um breve momento dentro de um carro estacionado com plateia inesperada na calçada. Quando os envolvidos abriram os olhos, o susto foi imediato — e ninguém sabe até hoje se existiu algum vídeo circulando por aí.'
       ]
     },
     {
@@ -561,15 +568,15 @@ window.OP2210.DATA = {
 
   /* ---------------- CAPÍTULO 7 ---------------- */
   BOARD_NODES: [
-    { id: 'manteiga', label: 'Manteiga de Cacau', sub: 'EV-001', evidenceId: 'EV-001', col: 0, row: 0 },
-    { id: 'atendimento', label: 'Atendimento', sub: 'Balcão', col: 1, row: 0 },
-    { id: 'abordagem', label: 'Abordagem Direta', sub: 'EV-002', evidenceId: 'EV-002', col: 2, row: 0 },
-    { id: 'contato', label: 'Registro de Contato', sub: 'EV-003', evidenceId: 'EV-003', col: 2, row: 1 },
-    { id: 'conversas', label: 'Primeiras Conversas', sub: 'Pós-correção', col: 1, row: 1 },
-    { id: 'encontros', label: 'Encontros', sub: 'EV-004', evidenceId: 'EV-004', col: 0, row: 1 },
-    { id: 'viagem', label: 'Viagem', sub: 'EV-005 · EUA', evidenceId: 'EV-005', col: 0, row: 2 },
+    { id: 'contato', label: 'Registro de Contato', sub: 'EV-003', evidenceId: 'EV-003', col: 0, row: 0 },
+    { id: 'reencontro', label: 'Reencontro', sub: 'EV-006', evidenceId: 'EV-006', col: 1, row: 0 },
+    { id: 'atendimento', label: 'Atendimento', sub: 'Balcão', col: 2, row: 0 },
+    { id: 'viagem', label: 'Viagem', sub: 'EV-005 · EUA', evidenceId: 'EV-005', col: 0, row: 1 },
+    { id: 'manteiga', label: 'Manteiga de Cacau', sub: 'EV-001', evidenceId: 'EV-001', col: 1, row: 1 },
+    { id: 'abordagem', label: 'Abordagem Direta', sub: 'EV-002', evidenceId: 'EV-002', col: 2, row: 1 },
+    { id: 'encontros', label: 'Encontros', sub: 'EV-004', evidenceId: 'EV-004', col: 0, row: 2 },
     { id: 'despedida', label: 'Despedida', sub: 'Aeroporto', col: 1, row: 2 },
-    { id: 'reencontro', label: 'Reencontro', sub: 'EV-006', evidenceId: 'EV-006', col: 2, row: 2 }
+    { id: 'conversas', label: 'Primeiras Conversas', sub: 'Pós-correção', col: 2, row: 2 }
   ],
 
   BOARD_REQUIRED_EDGES: [
@@ -607,7 +614,7 @@ window.OP2210.DATA = {
     ],
     5: [
       { code: 'MSG-501', title: 'Primeiras Mensagens', chapter: 5, tag: 'CONTATO', text: 'Após correção do dígito, o diálogo ganhou fluidez rapidamente.' },
-      { code: 'DOC-503', title: 'Registro do 1º e 2º Encontros', chapter: 5, tag: 'ENCONTROS', text: '1º encontro ~1 semana depois. 2º encontro trouxe desejo de namoro e aviso da viagem em 2 semanas.' }
+      { code: 'DOC-503', title: 'Registro do 1º e 2º Encontros', chapter: 5, tag: 'ENCONTROS', text: '1º encontro ~1 semana depois (com suspeita não confirmada de plateia na calçada). 2º encontro trouxe desejo de namoro e aviso da viagem em 2 semanas.' }
     ],
     6: [
       { code: 'DOC-601', title: 'Dossiê de Intercâmbio (EUA)', chapter: 6, tag: 'VIAGEM', text: '5 meses nos Estados Unidos. Hesitação inicial seguida de apoio da Atendente B.' },
@@ -655,7 +662,7 @@ window.OP2210.DATA = {
         { code: 'INF-01', title: 'Disfarce de baixo orçamento', text: 'A vítima comprou uma manteiga de cacau sem nem checar o preço. Claramente não era urgência dermatológica.' },
         { code: 'INF-02', title: 'Sinceridade em excesso no caixa', text: 'Confessou na cara dura que só queria o número dela. Resultado: saiu sem álibi, mas com o contato.' },
         { code: 'INF-03', title: 'Dígito foragido', text: 'Errou um único número na hora de anotar e rendeu o áudio mais lendário já anexado a este arquivo.' },
-        { code: 'INF-04', title: 'Reincidência afetiva', text: 'Um encontro virou dois, dois viraram pedido de namoro — e junto veio o plot twist do intercâmbio.' },
+        { code: 'INF-04', title: 'Reincidência afetiva', text: 'Um encontro virou dois (mesmo com o susto da plateia do lado de fora do carro), dois viraram pedido de namoro — e junto veio o plot twist do intercâmbio.' },
         { code: 'INF-05', title: 'Resistência internacional', text: 'Nem 5 meses e milhares de quilômetros entre Brasil e EUA deram conta de arquivar esse processo.' },
         { code: 'INF-06', title: 'Emboscada no reencontro', text: 'Se escondeu para fazer surpresa na volta, quase causando um colapso cardíaco na vítima (de felicidade).' }
       ],

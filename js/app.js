@@ -187,6 +187,10 @@
     Audio.playKey();
     els.evDialogCode.textContent = `${ev.id} · ${ev.category}`;
     els.evDialogTitle.textContent = ev.title;
+    const fullPhone = State.getCh4FullPhone();
+    const evNote = ev.id === 'EV-003'
+      ? ev.analysisNote.replace('(31) 98971-7218', fullPhone)
+      : ev.analysisNote;
     els.evDialogBody.innerHTML = `
       <div class="ev-modal-art">${Art.evidenceIconSVG(ev.id, 108)}</div>
       <div class="stamp-row">
@@ -194,7 +198,7 @@
         <span class="stamp">${esc(ev.location)}</span>
       </div>
       <p class="ev-modal-desc">${esc(ev.description)}</p>
-      <div class="ev-modal-note"><strong>NOTA TÉCNICA:</strong> ${esc(ev.analysisNote)}</div>
+      <div class="ev-modal-note"><strong>NOTA TÉCNICA:</strong> ${esc(evNote)}</div>
     `;
     if (typeof els.evDialog.showModal === 'function') {
       els.evDialog.showModal();
@@ -484,10 +488,14 @@
                    </div>`;
     }
 
+    const fullPhone = State.getCh4FullPhone();
+    const docText = doc.code === 'LOG-401'
+      ? doc.text.replace('(31) 98971-7218', fullPhone)
+      : doc.text;
     els.evDialogBody.innerHTML = `
       <div class="stamp-row"><span class="stamp">${esc(doc.tag)}</span></div>
       ${extraHtml}
-      <p class="ev-modal-desc">${esc(doc.text)}</p>
+      <p class="ev-modal-desc">${esc(docText)}</p>
     `;
     if (typeof els.evDialog.showModal === 'function') {
       els.evDialog.showModal();
@@ -507,9 +515,11 @@
     State.markFilesSeen();
     syncChrome();
     const docs = State.getUnlockedDocuments();
+    const fullPhone = State.getCh4FullPhone();
     const listHtml = docs.length
       ? docs.map(function (d, idx) {
           const isInteractive = Boolean(d.interactive);
+          const displayText = d.code === 'LOG-401' ? d.text.replace('(31) 98971-7218', fullPhone) : d.text;
           return `
             <button type="button" class="file-card file-card-btn ${isInteractive ? 'is-interactive' : ''}" data-file-idx="${idx}">
               <div class="file-card-top">
@@ -517,7 +527,7 @@
                 <span class="stamp">${esc(d.tag)}</span>
               </div>
               <h3>${esc(d.title)}</h3>
-              <p>${esc(d.text)}</p>
+              <p>${esc(displayText)}</p>
               ${isInteractive ? '<span class="mono-xs accent-text file-open-cta">Toque para abrir registro completo →</span>' : ''}
             </button>
           `;
