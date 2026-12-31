@@ -22,12 +22,16 @@ window.OP2210.State = (function () {
       completedChapters: [],
       evidences: [], // ['EV-001', ...]
       secondaryNotes: [], // ['NOTA-201', ...]
+      unseenEvidences: 0,
+      unseenFiles: 0,
+      easterEggs: [],
       radioIndex: 0,
 
-      // Estado persistido por capítulo / minigame
+      // Estado persistido por capítulo / fase
       ch1: {
         inspectedDocs: [],
         photoEnhanced: false,
+        contrastLevel: 0,
         falseLeadChecked: false,
         falseLeadDiscarded: false,
         selectedLocation: null,
@@ -54,6 +58,7 @@ window.OP2210.State = (function () {
       },
       ch4: {
         selectedDigit: '',
+        triedDigits: [],
         readLogs: [],
         attempts: 0,
         hintLevel: 0,
@@ -78,6 +83,8 @@ window.OP2210.State = (function () {
       ch7: {
         edges: [], // array of 'a|b' sorted alphabetically
         bonusFound: false,
+        hintLevel: 0,
+        hintTargetKey: '',
         replayCompleted: false,
         replayIndex: 0,
         hintPair: null,
@@ -86,7 +93,8 @@ window.OP2210.State = (function () {
       report: {
         declassified: false,
         unlocked: false,
-        visited: false
+        visited: false,
+        boStatus: '' // '' | 'confessed' | 'bail_denied'
       },
       finale: {
         visited: false
@@ -136,8 +144,8 @@ window.OP2210.State = (function () {
     const keepMuted = data.muted;
     data = createDefault();
     data.muted = keepMuted;
-    data.bootComplete = true;
-    data.introRead = true;
+    data.bootComplete = false;
+    data.introRead = false;
     save();
     return data;
   }
@@ -149,6 +157,7 @@ window.OP2210.State = (function () {
   function addEvidence(evId) {
     if (!data.evidences.includes(evId)) {
       data.evidences.push(evId);
+      data.unseenEvidences = (data.unseenEvidences || 0) + 1;
       save();
       return true;
     }
@@ -158,10 +167,45 @@ window.OP2210.State = (function () {
   function addSecondaryNote(noteId) {
     if (!data.secondaryNotes.includes(noteId)) {
       data.secondaryNotes.push(noteId);
+      data.unseenFiles = (data.unseenFiles || 0) + 1;
       save();
       return true;
     }
     return false;
+  }
+
+  function markEvidencesSeen() {
+    if (data.unseenEvidences) {
+      data.unseenEvidences = 0;
+      save();
+    }
+  }
+
+  function markFilesSeen() {
+    if (data.unseenFiles) {
+      data.unseenFiles = 0;
+      save();
+    }
+  }
+
+  function unlockEasterEgg(id) {
+    if (!Array.isArray(data.easterEggs)) data.easterEggs = [];
+    if (!data.easterEggs.includes(id)) {
+      data.easterEggs.push(id);
+      save();
+      return true;
+    }
+    return false;
+  }
+
+  function getRankLabel() {
+    if (data.report.declassified) return 'Cúmplice Oficial';
+    const done = data.completedChapters.length;
+    if (done >= 7) return 'Chefe de Inteligência';
+    if (done >= 5) return 'Especialista 2210';
+    if (done >= 3) return 'Agente de Campo';
+    if (done >= 1) return 'Investigadora';
+    return 'Convocada';
   }
 
   function completeChapter(chapterId) {
@@ -173,6 +217,10 @@ window.OP2210.State = (function () {
     if (next <= 7 && !data.unlockedChapters.includes(next)) {
       data.unlockedChapters.push(next);
       data.unlockedChapters.sort(function (a, b) { return a - b; });
+      const map = window.OP2210.DATA.DOC_UNLOCK_MAP;
+      if (map[next] && map[next].length) {
+        data.unseenFiles = (data.unseenFiles || 0) + 1;
+      }
     }
     save();
   }
@@ -237,6 +285,10 @@ window.OP2210.State = (function () {
     get: get,
     addEvidence: addEvidence,
     addSecondaryNote: addSecondaryNote,
+    markEvidencesSeen: markEvidencesSeen,
+    markFilesSeen: markFilesSeen,
+    unlockEasterEgg: unlockEasterEgg,
+    getRankLabel: getRankLabel,
     completeChapter: completeChapter,
     isChapterUnlocked: isChapterUnlocked,
     isChapterCompleted: isChapterCompleted,

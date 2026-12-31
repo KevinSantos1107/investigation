@@ -24,6 +24,7 @@ window.OP2210.Audio = (function () {
   let lastClickTime = 0;
   let voiceEl = null;
   let voiceStateCb = null;
+  let voiceProgressCb = null;
   let voiceActive = false;
 
   function duckBGM(duck) {
@@ -49,7 +50,13 @@ window.OP2210.Audio = (function () {
       });
       voiceEl.addEventListener('ended', function () {
         duckBGM(false);
+        if (voiceProgressCb) voiceProgressCb(voiceEl.duration || 8.2, voiceEl.duration || 8.2);
         if (voiceStateCb) voiceStateCb(false);
+      });
+      voiceEl.addEventListener('timeupdate', function () {
+        if (voiceProgressCb) {
+          voiceProgressCb(voiceEl.currentTime || 0, voiceEl.duration || 8.2);
+        }
       });
     } else if (src && voiceEl.getAttribute('src') !== src) {
       voiceEl.src = src;
@@ -62,9 +69,10 @@ window.OP2210.Audio = (function () {
     ensureVoiceEl(src);
   }
 
-  function playVoice(src, forceUnmute, onState) {
+  function playVoice(src, forceUnmute, onState, onProgress) {
     if (typeof window.Audio !== 'function') return false;
     voiceStateCb = onState || null;
+    voiceProgressCb = onProgress || null;
     const el = ensureVoiceEl(src);
     if (muted && !forceUnmute) {
       if (voiceStateCb) voiceStateCb(false);
@@ -430,6 +438,28 @@ window.OP2210.Audio = (function () {
     playTone(660, 0.06, 'sine', 0.012, 0.018, 660, 0.3);
   }
 
+  /* Efeito rápido de fita corrompida (Capítulo 3 — REC-301) */
+  function playCorruptedTape(forcePlay) {
+    if (muted && !forcePlay) return;
+    const c = ensureContext();
+    if (!c) return;
+    // Pequenos cortes de estática simulando áudio embaralhado em fita
+    [0, 0.26, 0.56, 0.88, 1.18, 1.52].forEach(function (t, i) {
+      setTimeout(function () {
+        if (muted && !forcePlay) return;
+        playNoiseBurst(0.14 + (i % 2) * 0.08, 720 + (i * 210) % 900, 0.032, 2.2, 0.3);
+        playTone(180 + ((i * 63) % 240), 0.16, 'sine', 0.025, 0, 140, 0.25);
+      }, t * 1000);
+    });
+  }
+
+  /* Toque discreto de linha chamando (Capítulo 4 — conectando) */
+  function playDialing() {
+    if (muted) return;
+    playTone(425, 0.24, 'sine', 0.042, 0, 425, 0.2);
+    playTone(425, 0.22, 'sine', 0.036, 0.36, 425, 0.2);
+  }
+
   /* Trilha noir/suspense generativa contínua (sem início nem fim perceptíveis) */
   const NOIR_CHORDS = [
     { root: 73.42, fifth: 110.0, tones: [293.66, 329.63, 349.23, 440.0, 523.25] }, // Dm9
@@ -559,6 +589,8 @@ window.OP2210.Audio = (function () {
     playError: playError,
     playConnect: playConnect,
     playRadioBlip: playRadioBlip,
+    playCorruptedTape: playCorruptedTape,
+    playDialing: playDialing,
     preloadVoice: preloadVoice,
     playVoice: playVoice,
     stopVoice: stopVoice,

@@ -126,14 +126,22 @@ window.OP2210.Chapters = (function () {
       `;
     }).join('');
 
+    const contrastVal = typeof s.contrastLevel === 'number'
+      ? s.contrastLevel
+      : (s.photoEnhanced ? 100 : 0);
+
     const photoHtml = doc.hasPhotoFilter
       ? `
-        <div class="photo-frame">${Art.facadeSVG(s.photoEnhanced)}</div>
-        <div class="btn-row" style="margin-bottom:0.65rem;">
-          <button type="button" class="btn ${s.photoEnhanced ? 'btn-primary' : 'btn-subtle'}" id="ch1-toggle-filter">
-            ${s.photoEnhanced ? 'Filtro de Contraste: ATIVO' : 'Ativar Filtro de Contraste'}
-          </button>
-          <span class="mono-xs muted-sm">${s.photoEnhanced ? 'Letreiro e horário revelados pelo filtro' : 'Ative para revelar o letreiro obscurecido'}</span>
+        <div class="photo-frame" id="ch1-photo-frame">${Art.facadeSVG(contrastVal)}</div>
+        <div class="contrast-slider-box">
+          <div class="contrast-slider-head">
+            <label for="ch1-contrast-range" class="mono-xs accent-text">CONTROLE DE CONTRASTE</label>
+            <strong id="ch1-contrast-val" class="mono-xs">${contrastVal}%</strong>
+          </div>
+          <input type="range" id="ch1-contrast-range" class="contrast-range" min="0" max="100" step="5" value="${contrastVal}" />
+          <span id="ch1-contrast-note" class="mono-xs muted-sm">
+            ${contrastVal >= 70 ? 'Letreiro e horário revelados pelo filtro' : 'Deslize para clarear e focar o letreiro obscurecido'}
+          </span>
         </div>
       `
       : '';
@@ -232,13 +240,34 @@ window.OP2210.Chapters = (function () {
       });
     });
 
-    const filterBtn = container.querySelector('#ch1-toggle-filter');
-    if (filterBtn) {
-      filterBtn.addEventListener('click', function () {
+    const contrastRange = container.querySelector('#ch1-contrast-range');
+    if (contrastRange) {
+      contrastRange.addEventListener('input', function () {
+        const val = Number(contrastRange.value);
+        s.contrastLevel = val;
+        s.photoEnhanced = val >= 70;
+        const img = container.querySelector('.facade-photo-img');
+        const vig = container.querySelector('.facade-vig');
+        const hudBr = container.querySelector('.facade-hud-br');
+        const wrap = container.querySelector('.facade-photo-wrap');
+        const valEl = container.querySelector('#ch1-contrast-val');
+        const noteEl = container.querySelector('#ch1-contrast-note');
+        const t = val / 100;
+        if (img) {
+          img.style.filter = `brightness(${(0.24 + t * 0.82).toFixed(2)}) contrast(${(0.68 + t * 0.42).toFixed(2)}) grayscale(${(0.92 - t * 0.92).toFixed(2)}) blur(${(2.6 - t * 2.6).toFixed(2)}px)`;
+        }
+        if (vig) vig.style.opacity = (0.95 - t * 0.65).toFixed(2);
+        if (wrap) {
+          wrap.classList.toggle('is-enhanced', val >= 70);
+          wrap.classList.toggle('is-obscured', val < 70);
+        }
+        if (hudBr) hudBr.textContent = `CONTRASTE: ${val}% ${val >= 70 ? '· LEGÍVEL' : '· ESCURO'}`;
+        if (valEl) valEl.textContent = `${val}%`;
+        if (noteEl) noteEl.textContent = val >= 70 ? 'Letreiro e horário revelados pelo filtro' : 'Deslize para clarear e focar o letreiro obscurecido';
+      });
+      contrastRange.addEventListener('change', function () {
         Audio.playScan();
-        s.photoEnhanced = !s.photoEnhanced;
         State.save();
-        renderCh1(container, app);
       });
     }
 
@@ -295,8 +324,13 @@ window.OP2210.Chapters = (function () {
         }
         if (s.selectedLocation === 'ponto_farma') {
           if (!s.falseLeadDiscarded) {
-            s.falseLeadChecked = true;
-            s.falseLeadDiscarded = true;
+            Audio.playError();
+            ch1Feedback = {
+              type: 'is-hint',
+              text: 'Antes de encerrar, abra o DOC-105, faça a checagem cruzada e descarte a pista falsa para completar o relatório.'
+            };
+            renderCh1(container, app);
+            return;
           }
           s.solved = true;
           State.completeChapter(1);
@@ -330,6 +364,7 @@ window.OP2210.Chapters = (function () {
      CAPÍTULO 2 — O OBJETO DA OPERAÇÃO (Cena da Farmácia)
      ======================================================================== */
   let ch2SelectedItem = null;
+  let ch2ClockTaps = 0;
 
   function renderCh2(container, app) {
     const s = State.get().ch2;
@@ -384,11 +419,20 @@ window.OP2210.Chapters = (function () {
           ${Art.pharmacySceneSVG(s.inspectedItems, s.solved)}
         </div>
 
-        <div class="scene-checklist">
-          ${DATA.PHARMACY_ITEMS.map(function (it) {
-            const seen = s.inspectedItems.includes(it.id);
-            return `<button type="button" class="chip ${seen ? 'is-done' : ''}" data-item-jump="${it.id}">${seen ? '✓' : '○'} ${esc(it.isTarget && !seen ? 'Expositor Balcão' : it.name)}</button>`;
-          }).join('')}
+        <div class="scene-discovery-bar">
+          <span class="mono-xs accent-text">DESCOBERTAS NA CENA (${s.inspectedItems.length}/${DATA.PHARMACY_ITEMS.length})</span>
+          <div class="scene-checklist">
+            ${s.inspectedItems.length === 0
+              ? '<span class="muted-sm" style="margin:0;">Explore a foto acima tocando nos objetos da farmácia.</span>'
+              : s.inspectedItems.map(function (id) {
+                  const it = DATA.PHARMACY_ITEMS.find(function (x) { return x.id === id; });
+                  if (!it) return '';
+                  return `<button type="button" class="chip is-done" data-item-jump="${it.id}">✓ ${esc(it.name)}</button>`;
+                }).join('')}
+          </div>
+          ${s.inspectedItems.length === DATA.PHARMACY_ITEMS.length
+            ? `<div class="feedback-box is-ok" style="margin-top:0.65rem;"><strong>${esc(DATA.EASTER_EGGS.allItems.code)}:</strong> ${esc(DATA.EASTER_EGGS.allItems.text)}</div>`
+            : ''}
         </div>
 
         ${inspectorHtml}
@@ -408,9 +452,25 @@ window.OP2210.Chapters = (function () {
 
     function inspect(id) {
       ch2SelectedItem = id;
+      // Easter egg: tocar 5x no relógio 17:58
+      if (id === 'clock') {
+        ch2ClockTaps += 1;
+        if (ch2ClockTaps >= 5) {
+          ch2ClockTaps = 0;
+          const eg = DATA.EASTER_EGGS.clock;
+          State.unlockEasterEgg('clock');
+          Audio.playSuccess();
+          app.showUnlockBanner(eg.code, eg.title);
+          app.toast(eg.text);
+        }
+      }
       const found = DATA.PHARMACY_ITEMS.find(function (i) { return i.id === id; });
       if (!s.inspectedItems.includes(id)) {
         s.inspectedItems.push(id);
+        if (s.inspectedItems.length === DATA.PHARMACY_ITEMS.length) {
+          State.unlockEasterEgg('allItems');
+          app.toast('Varredura 8/8 completa! Olhar clínico desbloqueado.');
+        }
       }
       if (found && found.docId) {
         if (State.addSecondaryNote(found.docId)) {
@@ -528,12 +588,17 @@ window.OP2210.Chapters = (function () {
         <div class="waveform-box waveform-with-prop">
           <img src="assets/ev-gravador.png" alt="Gravador de áudio da evidência" class="chapter-prop-float" />
           <div class="waveform-side">
-            <span class="mono-xs accent-text" style="display:block;margin-bottom:0.35rem;">FREQUÊNCIA · BALCÃO PRINCIPAL</span>
+            <div class="waveform-head">
+              <span class="mono-xs accent-text">FREQUÊNCIA · BALCÃO PRINCIPAL</span>
+              <button type="button" class="btn btn-subtle waveform-play-btn" id="ch3-play-tape">
+                ${s.audioSolved ? '▶ Sinal limpo' : '▶ Ouvir fita'}
+              </button>
+            </div>
             <div class="waveform-bars" aria-hidden="true">${bars}</div>
           </div>
         </div>
 
-        <p class="muted-sm" style="margin-bottom:0.7rem;">Toque em uma lacuna e escolha o fragmento correto para reconstruir o diálogo do balcão.</p>
+        <p class="muted-sm" style="margin-bottom:0.7rem;">Toque em uma lacuna vazia e escolha o fragmento. Toque em uma lacuna preenchida para remover só aquela palavra.</p>
         <div class="transcript-lines">${transcriptHtml}</div>
 
         <div class="word-bank">${bankHtml}</div>
@@ -581,7 +646,7 @@ window.OP2210.Chapters = (function () {
         ${s.solved ? `
           <div class="quote-reveal">
             <span class="stamp stamp-ok stamp-anim">TRANSCRIÇÃO RECUPERADA</span>
-            <blockquote>“${esc(DATA.CH3_REVEAL_QUOTE)}”</blockquote>
+            <blockquote id="ch3-quote-el">“${esc(DATA.CH3_REVEAL_QUOTE)}”</blockquote>
             <p class="muted-sm">Evidência 002 (Abordagem Direta) adicionada ao inventário.</p>
             <p class="mono-xs accent-text" style="margin:0.45rem 0 0;">OBS. DA PERÍCIA: nível de coragem no caixa atingiu recorde histórico deste turno.</p>
             <div class="btn-row" style="justify-content:center;margin-top:0.65rem;">
@@ -594,10 +659,33 @@ window.OP2210.Chapters = (function () {
       ${renderChapterFooterAction(3, app)}
     `;
 
+    const playTapeBtn = container.querySelector('#ch3-play-tape');
+    if (playTapeBtn) {
+      playTapeBtn.addEventListener('click', function () {
+        Audio.unlock();
+        if (s.audioSolved) {
+          Audio.playSuccess();
+        } else {
+          Audio.playCorruptedTape(true);
+          app.toast('Áudio com interferência — restaure as palavras abaixo.');
+        }
+      });
+    }
+
     container.querySelectorAll('[data-slot]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        const slotId = btn.dataset.slot;
         Audio.playKey();
-        ch3SelectedSlot = btn.dataset.slot;
+        if (s.audioAnswers[slotId]) {
+          // Devolve somente esta palavra ao banco para correção rápida
+          s.audioAnswers[slotId] = '';
+          ch3SelectedSlot = slotId;
+          ch3AudioFeedback = null;
+          State.save();
+          renderCh3(container, app);
+          return;
+        }
+        ch3SelectedSlot = slotId;
         renderCh3(container, app);
       });
     });
@@ -713,6 +801,18 @@ window.OP2210.Chapters = (function () {
           app.syncChrome();
           app.showUnlockBanner('EVIDÊNCIA 002 REGISTRADA', 'ABORDAGEM DIRETA · CAPÍTULO 4 LIBERADO');
           renderCh3(container, app);
+          // Efeito de máquina de escrever na revelação da fala
+          const qEl = container.querySelector('#ch3-quote-el');
+          if (qEl && !State.get().reducedMotion) {
+            const fullQ = `“${DATA.CH3_REVEAL_QUOTE}”`;
+            qEl.textContent = '';
+            let qi = 0;
+            const qt = setInterval(function () {
+              qi += 2;
+              qEl.textContent = fullQ.slice(0, qi);
+              if (qi >= fullQ.length) clearInterval(qt);
+            }, 34);
+          }
         } else {
           s.timelineAttempts += 1;
           if (s.timelineAttempts >= 2 && s.timelineHintLevel < DATA.CH3_HINTS_TIMELINE.length) {
@@ -736,15 +836,34 @@ window.OP2210.Chapters = (function () {
   let ch4Feedback = null;
   let ch4VoicePlaying = false;
   let ch4Shake = false;
+  let ch4Dialing = false;
+  let ch4VoiceCur = 0;
+  let ch4VoiceDur = 8.2;
+
+  function fmtSec(sec) {
+    const n = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(n / 60);
+    const s = String(n % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
 
   function renderCh4(container, app) {
     const s = State.get().ch4;
+    if (!Array.isArray(s.triedDigits)) s.triedDigits = [];
     const digitShown = s.solved ? DATA.CH4_SOLUTION_DIGIT : s.selectedDigit || '_';
     const isWrongShown = Boolean(ch4Feedback && ch4Feedback.type === 'is-error' && ch4Feedback.wrongDigit !== undefined);
+    const voicePct = ch4VoiceDur > 0 ? Math.min(100, (ch4VoiceCur / ch4VoiceDur) * 100) : 0;
     const waveBars = Array.from({ length: 18 }, function (_, i) {
       const h = 32 + ((i * 41) % 62);
       return `<span class="voice-bar" style="height:${h}%;animation-delay:${(i * 0.06).toFixed(2)}s;"></span>`;
     }).join('');
+
+    const triedHtml = s.triedDigits.length && !s.solved
+      ? `<div class="tried-digits-row">
+           <span class="mono-xs muted-sm" style="margin:0;">JÁ TESTADOS:</span>
+           ${s.triedDigits.map(function (d) { return `<span class="tried-chip">${esc(d)}</span>`; }).join('')}
+         </div>`
+      : '';
 
     const wrongCardHtml = ch4Feedback && ch4Feedback.isWrongNumber
       ? `
@@ -756,9 +875,15 @@ window.OP2210.Chapters = (function () {
           <div class="intercepted-player">
             <button type="button" class="btn btn-subtle intercepted-play-btn" id="ch4-replay-voice">
               <span aria-hidden="true">${ch4VoicePlaying ? '■' : '▶'}</span>
-              <span>${ch4VoicePlaying ? 'Reproduzindo...' : 'Ouvir áudio recebido'}</span>
+              <span>${ch4VoicePlaying ? 'Parar áudio' : 'Ouvir áudio recebido'}</span>
             </button>
-            <div class="voice-bars" aria-hidden="true">${waveBars}</div>
+            <div class="voice-meta-wrap">
+              <div class="voice-bars" aria-hidden="true">${waveBars}</div>
+              <div class="voice-progress-track" aria-hidden="true">
+                <div class="voice-progress-fill" id="ch4-voice-fill" style="width:${voicePct.toFixed(1)}%"></div>
+              </div>
+              <div class="voice-time mono-xs" id="ch4-voice-time">${fmtSec(ch4VoiceCur)} / ${fmtSec(ch4VoiceDur)}</div>
+            </div>
           </div>
           <blockquote class="intercepted-quote">${esc(DATA.CH4_WRONG_TRANSCRIPT)}</blockquote>
           <p class="muted-sm" style="margin:0.45rem 0 0;">${esc(ch4Feedback.text)}</p>
@@ -774,36 +899,40 @@ window.OP2210.Chapters = (function () {
       <div class="panel panel-gold">
         <div class="stamp-row">
           <span class="stamp">REGISTRO TELEFÔNICO</span>
-          <span class="stamp ${s.solved ? 'stamp-ok' : ''}">${s.solved ? 'RECUPERADO' : 'DIVERGÊNCIA: 1 DÍGITO'}</span>
+          <span class="stamp ${s.solved ? 'stamp-ok' : ''}">${ch4Dialing ? 'CONECTANDO...' : s.solved ? 'RECUPERADO' : 'DIVERGÊNCIA: 1 DÍGITO'}</span>
         </div>
 
-        <div class="terminal-display terminal-with-scan ${ch4Shake ? 'is-shake' : ''}">
+        <div class="terminal-display terminal-with-scan ${ch4Shake ? 'is-shake' : ''} ${ch4Dialing ? 'is-dialing' : ''}">
           <img src="assets/scanner-digital.jpg" alt="" class="terminal-scan-bg" aria-hidden="true" />
           <div class="terminal-scan-fg">
-            <span class="mono-xs muted-sm" style="display:block;margin-bottom:0.45rem;">TERMINAL DE RECUPERAÇÃO · LINHA REGISTRADA</span>
+            <span class="mono-xs muted-sm" style="display:block;margin-bottom:0.45rem;">${ch4Dialing ? 'VERIFICANDO LINHA NO SERVIDOR...' : 'TERMINAL DE RECUPERAÇÃO · LINHA REGISTRADA'}</span>
             <div class="phone-readout" aria-live="polite">
               <span>${esc(DATA.CH4_MASKED_DISPLAY)}</span>
               <span class="missing-digit ${s.solved ? 'is-solved' : ''} ${isWrongShown ? 'is-wrong' : ''}">${esc(digitShown)}</span>
               <span>${esc(DATA.CH4_SUFFIX_DIGIT)}</span>
             </div>
             <p class="muted-sm" style="margin-top:0.65rem;">
-              ${s.solved
-                ? 'Linha confirmada! Contato original reconstruído com sucesso.'
-                : 'Use o teclado numérico (0–9) para restaurar o penúltimo dígito.'}
+              ${ch4Dialing
+                ? 'Chamando número...'
+                : s.solved
+                  ? 'Linha confirmada! Contato original reconstruído com sucesso.'
+                  : 'Use o teclado numérico (0–9) para restaurar o penúltimo dígito.'}
             </p>
+            ${triedHtml}
           </div>
         </div>
 
         <div class="keypad" aria-label="Teclado numérico">
           ${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(function (k) {
             const isAct = k === 'C' || k === '⌫';
-            return `<button type="button" class="key-btn ${isAct ? 'is-action' : ''}" data-key="${k}" ${s.solved ? 'disabled' : ''}>${k}</button>`;
+            const isTried = !isAct && s.triedDigits.includes(k) && !s.solved;
+            return `<button type="button" class="key-btn ${isAct ? 'is-action' : ''} ${isTried ? 'is-tried' : ''}" data-key="${k}" ${s.solved || ch4Dialing ? 'disabled' : ''}>${k}</button>`;
           }).join('')}
         </div>
 
         <div class="btn-row" style="justify-content:center;">
-          <button type="button" class="btn btn-primary btn-lg" id="ch4-confirm" ${s.solved ? 'disabled' : ''}>
-            ${s.solved ? 'Registro Confirmado' : 'Confirmar Registro'}
+          <button type="button" class="btn btn-primary btn-lg" id="ch4-confirm" ${s.solved || ch4Dialing ? 'disabled' : ''}>
+            ${ch4Dialing ? 'Chamando...' : s.solved ? 'Registro Confirmado' : 'Confirmar Registro'}
           </button>
           <button type="button" class="btn btn-subtle" id="ch4-hint-btn" ${s.hintLevel >= DATA.CH4_HINTS.length || s.solved ? 'disabled' : ''}>
             Pedir Dica (${s.hintLevel}/${DATA.CH4_HINTS.length})
@@ -866,6 +995,14 @@ window.OP2210.Chapters = (function () {
       if (btnLabel) btnLabel.textContent = ch4VoicePlaying ? 'Parar áudio' : 'Ouvir áudio recebido';
       if (btnIcon) btnIcon.textContent = ch4VoicePlaying ? '■' : '▶';
     }
+    function syncCh4VoiceProgress(cur, dur) {
+      ch4VoiceCur = cur || 0;
+      ch4VoiceDur = dur || 8.2;
+      const fill = container.querySelector('#ch4-voice-fill');
+      const time = container.querySelector('#ch4-voice-time');
+      if (fill) fill.style.width = Math.min(100, (ch4VoiceCur / ch4VoiceDur) * 100).toFixed(1) + '%';
+      if (time) time.textContent = `${fmtSec(ch4VoiceCur)} / ${fmtSec(ch4VoiceDur)}`;
+    }
 
     if (replayVoiceBtn) {
       replayVoiceBtn.addEventListener('click', function () {
@@ -874,8 +1011,9 @@ window.OP2210.Chapters = (function () {
           Audio.stopVoice();
           syncCh4VoiceUI(false);
         } else {
+          syncCh4VoiceProgress(0, ch4VoiceDur);
           syncCh4VoiceUI(true);
-          const started = Audio.playVoice(DATA.CH4_WRONG_AUDIO_SRC, true, syncCh4VoiceUI);
+          const started = Audio.playVoice(DATA.CH4_WRONG_AUDIO_SRC, true, syncCh4VoiceUI, syncCh4VoiceProgress);
           if (!started) syncCh4VoiceUI(false);
         }
       });
@@ -894,6 +1032,7 @@ window.OP2210.Chapters = (function () {
     const confirmBtn = container.querySelector('#ch4-confirm');
     if (confirmBtn) {
       confirmBtn.addEventListener('click', function () {
+        if (ch4Dialing) return;
         if (!s.selectedDigit) {
           Audio.playError();
           Audio.vibrate([35, 30, 35]);
@@ -902,51 +1041,57 @@ window.OP2210.Chapters = (function () {
           renderCh4(container, app);
           return;
         }
-        if (s.selectedDigit === DATA.CH4_SOLUTION_DIGIT) {
-          Audio.stopVoice();
-          ch4VoicePlaying = false;
-          s.solved = true;
-          State.addEvidence('EV-003');
-          State.completeChapter(4);
-          Audio.playStamp();
-          Audio.playSuccess();
-          Audio.vibrate([25, 40, 25]);
-          ch4Feedback = null;
-          app.syncChrome();
-          app.showUnlockBanner('EVIDÊNCIA 003 REGISTRADA', 'REGISTRO DE CONTATO · CAPÍTULO 5 LIBERADO');
-          renderCh4(container, app);
-        } else {
-          s.attempts += 1;
-          const n = Number(s.selectedDigit);
-          if (s.attempts >= 2 && s.hintLevel < DATA.CH4_HINTS.length) {
-            s.hintLevel += 1;
+        const chosen = s.selectedDigit;
+        ch4Dialing = true;
+        ch4Feedback = null;
+        Audio.playDialing();
+        renderCh4(container, app);
+
+        setTimeout(function () {
+          ch4Dialing = false;
+          if (chosen === DATA.CH4_SOLUTION_DIGIT) {
+            Audio.stopVoice();
+            ch4VoicePlaying = false;
+            s.solved = true;
+            State.addEvidence('EV-003');
+            State.completeChapter(4);
+            Audio.playStamp();
+            Audio.playSuccess();
+            Audio.vibrate([25, 40, 25]);
+            ch4Feedback = null;
+            app.syncChrome();
+            app.showUnlockBanner('EVIDÊNCIA 003 REGISTRADA', 'REGISTRO DE CONTATO · CAPÍTULO 5 LIBERADO');
+            renderCh4(container, app);
+          } else {
+            s.attempts += 1;
+            if (!s.triedDigits.includes(chosen)) {
+              s.triedDigits.push(chosen);
+            }
+            const n = Number(chosen);
+            if (s.attempts >= 2 && s.hintLevel < DATA.CH4_HINTS.length) {
+              s.hintLevel += 1;
+            }
+            Audio.playError();
+            Audio.vibrate([45, 30, 45]);
+            ch4Shake = true;
+            ch4VoiceCur = 0;
+            const mutedNote = Audio.isMuted() ? ' (Áudio silenciado — toque em "Ouvir áudio recebido" acima.)' : '';
+            const msg = s.attempts >= 2
+              ? `Dígito ${n} não confere com a linha registrada. Se precisar, use o botão de dica abaixo.${mutedNote}`
+              : `Dígito ${n} levou à linha errada. Ouça a gravação e revise os logs do terminal antes de tentar novamente.${mutedNote}`;
+            ch4Feedback = {
+              type: 'is-error',
+              isWrongNumber: true,
+              wrongDigit: chosen,
+              text: msg
+            };
+            State.save();
+            renderCh4(container, app);
+            // Dispara o áudio real do número errado com barra de progresso ao vivo
+            const started = Audio.playVoice(DATA.CH4_WRONG_AUDIO_SRC, false, syncCh4VoiceUI, syncCh4VoiceProgress);
+            syncCh4VoiceUI(started);
           }
-          Audio.playError();
-          Audio.vibrate([45, 30, 45]);
-          ch4Shake = true;
-          const mutedNote = Audio.isMuted() ? ' (Áudio silenciado — toque em "Ouvir áudio recebido" acima.)' : '';
-          const msg = s.attempts >= 2
-            ? `Dígito ${n} não confere com a linha registrada. Se precisar, use o botão de dica abaixo.${mutedNote}`
-            : `Dígito ${n} levou à linha errada. Ouça a gravação e revise os logs do terminal antes de tentar novamente.${mutedNote}`;
-          ch4Feedback = {
-            type: 'is-error',
-            isWrongNumber: true,
-            wrongDigit: s.selectedDigit,
-            text: msg
-          };
-          // Dispara o áudio real do número errado imediatamente
-          ch4VoicePlaying = Audio.playVoice(DATA.CH4_WRONG_AUDIO_SRC, false, function (playing) {
-            ch4VoicePlaying = playing;
-            const card = container.querySelector('.intercepted-card');
-            if (card) card.classList.toggle('is-playing', playing);
-            const btnLabel = container.querySelector('#ch4-replay-voice span:last-child');
-            const btnIcon = container.querySelector('#ch4-replay-voice span:first-child');
-            if (btnLabel) btnLabel.textContent = playing ? 'Reproduzindo...' : 'Ouvir áudio recebido';
-            if (btnIcon) btnIcon.textContent = playing ? '■' : '▶';
-          });
-          State.save();
-          renderCh4(container, app);
-        }
+        }, 720);
       });
     }
   }
@@ -960,14 +1105,27 @@ window.OP2210.Chapters = (function () {
     const s = State.get().ch5;
 
     const docsHtml = DATA.CH5_DOCS.map(function (d) {
+      const chatHtml = d.type === 'chat' && Array.isArray(d.messages)
+        ? `<div class="chat-thread">
+             ${d.messages.map(function (m, idx) {
+               const who = m.from === 'a' ? 'Indivíduo A' : 'Atendente B';
+               return `<div class="chat-bubble ${m.from === 'a' ? 'is-a' : 'is-b'}" style="animation-delay:${(idx * 0.1).toFixed(2)}s;">
+                         <span class="chat-who">${who}</span>
+                         <p>${esc(m.text)}</p>
+                         <span class="chat-time">${esc(m.time)}</span>
+                       </div>`;
+             }).join('')}
+           </div>`
+        : '';
       return `
-        <details class="msg-card" data-ch5-doc="${d.id}" ${s.readDocs.includes(d.id) ? '' : ''}>
+        <details class="msg-card" data-ch5-doc="${d.id}">
           <summary>
             <span><strong class="mono-xs accent-text" style="margin-right:0.45rem;">${d.code}</strong> ${esc(d.title)}</span>
             <span class="stamp">${esc(d.tag)}</span>
           </summary>
           <div class="msg-card-body">
             ${d.body.map(function (p) { return `<p>${esc(p)}</p>`; }).join('')}
+            ${chatHtml}
           </div>
         </details>
       `;
@@ -1156,7 +1314,7 @@ window.OP2210.Chapters = (function () {
         </div>
 
         <div class="flight-map-wrap">
-          ${Art.flightMapSVG(s.visitedNodes)}
+          ${Art.flightMapSVG(s.visitedNodes, ch6ActiveNode)}
         </div>
 
         <div class="btn-row" style="margin-bottom:0.75rem;">
@@ -1169,7 +1327,8 @@ window.OP2210.Chapters = (function () {
           <div>
             <div class="stamp-row">
               <span class="stamp">${active.code}</span>
-              <span class="stamp">${esc(active.period)}</span>
+              <span class="stamp">${esc(active.dayLabel || active.period)}</span>
+              <span class="stamp stamp-ok stamp-anim">${esc(active.stampText || 'REGISTRO')}</span>
             </div>
             <h3>${esc(active.title)}</h3>
             <p style="margin:0;font-size:0.92rem;line-height:1.58;color:var(--ink-main);">${esc(active.summary)}</p>
@@ -1299,8 +1458,6 @@ window.OP2210.Chapters = (function () {
   let boardSelected = null;
   let boardPairA = '';
   let boardPairB = '';
-  let boardHintLevel = 0;
-  let boardHintTargetKey = '';
   let dragFrom = null;
   let dragPoint = null;
   let replayOpen = false;
@@ -1388,7 +1545,7 @@ window.OP2210.Chapters = (function () {
         }).join('')
       : '<p class="muted-sm" style="margin:0;">Nenhuma ligação feita ainda. Comece selecionando dois fatos relacionados.</p>';
 
-    const replayHtml = allEssential && (replayOpen || s.replayCompleted) && !s.solved
+    const replayHtml = allEssential && replayOpen
       ? `
         <div class="replay-card">
           <span class="stamp">MODO REPLAY · RESUMO DAS 6 EVIDÊNCIAS</span>
@@ -1405,7 +1562,9 @@ window.OP2210.Chapters = (function () {
             <button type="button" class="btn btn-subtle" id="rep-prev" ${s.replayIndex === 0 ? 'disabled' : ''}>← Anterior</button>
             ${s.replayIndex < replayEvs.length - 1
               ? '<button type="button" class="btn btn-primary" id="rep-next">Próxima evidência →</button>'
-              : '<button type="button" class="btn btn-primary btn-lg" id="rep-finish">Confirmar Reconstrução</button>'
+              : s.solved
+                ? '<button type="button" class="btn btn-primary" id="rep-close">Fechar resumo</button>'
+                : '<button type="button" class="btn btn-primary btn-lg" id="rep-finish">Confirmar Reconstrução</button>'
             }
           </div>
         </div>
@@ -1478,6 +1637,7 @@ window.OP2210.Chapters = (function () {
             <strong>RECONSTRUÇÃO CONCLUÍDA!</strong> O arquivo original foi autorizado e está disponível na aba <em>Relatório</em>.
             <div class="btn-row" style="margin-top:0.65rem;">
               <button type="button" class="btn btn-primary btn-lg" data-nav="report">Abrir Relatório Final →</button>
+              <button type="button" class="btn btn-subtle" id="board-reopen-replay">Rever resumo das 6 evidências</button>
             </div>
           </div>
         ` : ''}
@@ -1573,8 +1733,8 @@ window.OP2210.Chapters = (function () {
       if (isRequired) {
         s.edges.push(key);
         s.hintPair = null;
-        boardHintLevel = 0;
-        boardHintTargetKey = '';
+        s.hintLevel = 0;
+        s.hintTargetKey = '';
         boardPairA = '';
         boardPairB = '';
         Audio.playConnect();
@@ -1727,22 +1887,22 @@ window.OP2210.Chapters = (function () {
         });
         if (!missing) return;
         const mKey = State.edgeKey(missing[0], missing[1]);
-        if (boardHintTargetKey !== mKey) {
-          boardHintTargetKey = mKey;
-          boardHintLevel = 1;
+        if (s.hintTargetKey !== mKey) {
+          s.hintTargetKey = mKey;
+          s.hintLevel = 1;
         } else {
-          boardHintLevel = Math.min(3, boardHintLevel + 1);
+          s.hintLevel = Math.min(3, (s.hintLevel || 0) + 1);
         }
         Audio.playScan();
         const a = DATA.BOARD_NODES.find(function (n) { return n.id === missing[0]; });
         const b = DATA.BOARD_NODES.find(function (n) { return n.id === missing[1]; });
-        if (boardHintLevel === 1) {
+        if (s.hintLevel === 1) {
           s.hintPair = null;
           boardFeedback = {
             type: 'is-hint',
             text: 'Dica 1/3: Pense na ordem real em que os fatos aconteceram — cada cartão liga apenas ao seu vizinho imediato no tempo.'
           };
-        } else if (boardHintLevel === 2) {
+        } else if (s.hintLevel === 2) {
           s.hintPair = [missing[0]];
           boardFeedback = {
             type: 'is-hint',
@@ -1767,6 +1927,25 @@ window.OP2210.Chapters = (function () {
         replayOpen = true;
         s.replayIndex = 0;
         State.save();
+        renderBoardModule(container, app, embeddedInHub);
+      });
+    }
+
+    const reopenReplayBtn = container.querySelector('#board-reopen-replay');
+    if (reopenReplayBtn) {
+      reopenReplayBtn.addEventListener('click', function () {
+        Audio.playScan();
+        replayOpen = true;
+        s.replayIndex = 0;
+        State.save();
+        renderBoardModule(container, app, embeddedInHub);
+      });
+    }
+
+    const repClose = container.querySelector('#rep-close');
+    if (repClose) {
+      repClose.addEventListener('click', function () {
+        replayOpen = false;
         renderBoardModule(container, app, embeddedInHub);
       });
     }

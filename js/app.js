@@ -32,6 +32,8 @@
     topbarSubtitle: document.getElementById('topbar-subtitle'),
     topbarHeatFill: document.getElementById('topbar-heat-fill'),
     navEvCount: document.getElementById('nav-ev-count'),
+    navEvNew: document.getElementById('nav-ev-new'),
+    navFilesNew: document.getElementById('nav-files-new'),
     navReportBtn: document.getElementById('nav-report-btn'),
 
     btnMute: document.getElementById('btn-mute'),
@@ -122,6 +124,8 @@
     els.topbarPct.textContent = pct + '%';
     els.topbarHeatFill.style.width = pct + '%';
     els.navEvCount.textContent = String(s.evidences.length);
+    if (els.navEvNew) els.navEvNew.hidden = !(s.unseenEvidences > 0);
+    if (els.navFilesNew) els.navFilesNew.hidden = !(s.unseenFiles > 0);
 
     document.body.classList.toggle('reduced-motion', Boolean(s.reducedMotion));
 
@@ -377,6 +381,13 @@
               <strong class="stat-value">${s.ch7.edges.length}</strong>
             </div>
           </div>
+          <div class="hub-rank-bar">
+            <span class="mono-xs accent-text">PATENTE ATUAL</span>
+            <span class="stamp stamp-ok">${esc(State.getRankLabel())}</span>
+            ${(s.easterEggs && s.easterEggs.length)
+              ? `<span class="mono-xs muted-sm" style="margin:0;margin-left:auto;">SEGREDOS: ${s.easterEggs.length}/3</span>`
+              : ''}
+          </div>
         </div>
       </section>
 
@@ -418,6 +429,8 @@
   }
 
   function renderEvidences() {
+    State.markEvidencesSeen();
+    syncChrome();
     const s = State.get();
     const cards = DATA.EVIDENCES.map(function (ev) {
       const unlocked = s.evidences.includes(ev.id);
@@ -446,19 +459,67 @@
     `;
   }
 
+  function openFileModal(doc) {
+    if (!doc) return;
+    Audio.playKey();
+    els.evDialogCode.textContent = `${doc.code} · CAP-0${doc.chapter}`;
+    els.evDialogTitle.textContent = doc.title;
+
+    let extraHtml = '';
+    if (doc.interactive === 'facade-photo') {
+      extraHtml = `<div class="photo-frame" style="margin-bottom:0.85rem;">${Art.facadeSVG(100)}</div>`;
+    } else if (doc.interactive === 'rec-301') {
+      extraHtml = `<div class="quote-reveal" style="margin:0 0 0.85rem;">
+                     <span class="stamp stamp-ok">TRANSCRIÇÃO RESTAURADA</span>
+                     <blockquote>“${esc(DATA.CH3_REVEAL_QUOTE)}”</blockquote>
+                   </div>`;
+    } else if (doc.interactive === 'wrong-audio') {
+      extraHtml = `<div class="intercepted-card feedback-box is-error" style="margin:0 0 0.85rem;">
+                     <div class="intercepted-head">
+                       <span class="stamp stamp-confidential">LINHA ERRADA</span>
+                       <span class="mono-xs">ÁUDIO PRESERVADO</span>
+                     </div>
+                     <button type="button" class="btn btn-subtle intercepted-play-btn" id="file-play-wrong">▶ Ouvir gravação</button>
+                     <blockquote class="intercepted-quote">${esc(DATA.CH4_WRONG_TRANSCRIPT)}</blockquote>
+                   </div>`;
+    }
+
+    els.evDialogBody.innerHTML = `
+      <div class="stamp-row"><span class="stamp">${esc(doc.tag)}</span></div>
+      ${extraHtml}
+      <p class="ev-modal-desc">${esc(doc.text)}</p>
+    `;
+    if (typeof els.evDialog.showModal === 'function') {
+      els.evDialog.showModal();
+    }
+    const playBtn = document.getElementById('file-play-wrong');
+    if (playBtn) {
+      playBtn.addEventListener('click', function () {
+        Audio.unlock();
+        Audio.playVoice(DATA.CH4_WRONG_AUDIO_SRC, true, function (playing) {
+          playBtn.textContent = playing ? '■ Parar gravação' : '▶ Ouvir gravação';
+        });
+      });
+    }
+  }
+
   function renderFiles() {
+    State.markFilesSeen();
+    syncChrome();
     const docs = State.getUnlockedDocuments();
     const listHtml = docs.length
-      ? docs.map(function (d) {
+      ? docs.map(function (d, idx) {
+          const isInteractive = Boolean(d.interactive);
           return `
-            <article class="file-card">
+            <button type="button" class="file-card file-card-btn ${isInteractive ? 'is-interactive' : ''}" data-file-idx="${idx}">
               <div class="file-card-top">
                 <span class="mono-xs accent-text">${esc(d.code)} · CAP-0${d.chapter}</span>
                 <span class="stamp">${esc(d.tag)}</span>
               </div>
               <h3>${esc(d.title)}</h3>
               <p>${esc(d.text)}</p>
-            </article>
+              ${isInteractive ? '<span class="mono-xs accent-text file-open-cta">Toque para abrir registro completo →</span>' : ''}
+            </button>
           `;
         }).join('')
       : '<p class="muted-sm">Nenhum documento desbloqueado ainda.</p>';
@@ -471,7 +532,7 @@
             <div>
               <span class="mono-xs accent-text">ARQUIVO DO DEPARTAMENTO</span>
               <h1 class="page-title">Documentos e Depoimentos</h1>
-              <p class="page-sub">Registros liberados conforme você avança pelos capítulos.</p>
+              <p class="page-sub">Toque em qualquer registro para inspecionar no dossiê (incluindo fotos e áudios recuperados).</p>
             </div>
             <span class="stamp">${docs.length} REGISTROS</span>
           </div>
@@ -479,6 +540,13 @@
       </div>
       <div class="file-list">${listHtml}</div>
     `;
+
+    els.viewport.querySelectorAll('[data-file-idx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const doc = docs[Number(btn.dataset.fileIdx)];
+        if (doc) openFileModal(doc);
+      });
+    });
   }
 
   /* ========================================================================
@@ -557,10 +625,15 @@
           </div>
 
           <div class="boletim-actions">
-            <button type="button" class="btn btn-primary" id="btn-bo-confess">Registrar Confissão</button>
+            <button type="button" class="btn btn-primary" id="btn-bo-confess" ${s.report.boStatus === 'confessed' ? 'disabled' : ''}>
+              ${s.report.boStatus === 'confessed' ? 'Confissão Registrada' : 'Registrar Confissão'}
+            </button>
             <button type="button" class="btn btn-subtle" id="btn-bo-bail">Tentar Pagar Fiança</button>
+            <button type="button" class="btn btn-subtle" id="btn-bo-download">Salvar Comprovante (Imagem)</button>
           </div>
-          <div id="bo-verdict-reply" class="feedback-box is-hint" hidden></div>
+          <div id="bo-verdict-reply" class="feedback-box ${s.report.boStatus === 'confessed' ? 'is-ok' : s.report.boStatus === 'bail_denied' ? 'is-error' : 'is-hint'}" ${s.report.boStatus ? '' : 'hidden'}>
+            ${s.report.boStatus === 'confessed' ? esc(bo.confessResponse) : s.report.boStatus === 'bail_denied' ? esc(bo.bailResponse) : ''}
+          </div>
         </section>
       `
       : '';
@@ -628,15 +701,125 @@
       });
     }
 
+    function downloadBOCertificate() {
+      const c = document.createElement('canvas');
+      c.width = 1080;
+      c.height = 1350;
+      const g = c.getContext('2d');
+      if (!g) return;
+
+      // Fundo quente cinematográfico
+      const bg = g.createLinearGradient(0, 0, 0, 1350);
+      bg.addColorStop(0, '#241819');
+      bg.addColorStop(0.55, '#130d10');
+      bg.addColorStop(1, '#1d1414');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 1080, 1350);
+
+      // Brilho dourado topo
+      const glow = g.createRadialGradient(540, 220, 40, 540, 220, 580);
+      glow.addColorStop(0, 'rgba(245, 204, 122, 0.28)');
+      glow.addColorStop(1, 'rgba(245, 204, 122, 0)');
+      g.fillStyle = glow;
+      g.fillRect(0, 0, 1080, 1350);
+
+      // Moldura dupla dourada
+      g.strokeStyle = 'rgba(235, 196, 110, 0.65)';
+      g.lineWidth = 4;
+      g.strokeRect(56, 56, 968, 1238);
+      g.strokeStyle = 'rgba(235, 196, 110, 0.28)';
+      g.lineWidth = 2;
+      g.strokeRect(76, 76, 928, 1198);
+
+      g.textAlign = 'center';
+      g.fillStyle = '#e5be6a';
+      g.font = '600 26px "IBM Plex Mono", monospace';
+      g.fillText('BO Nº 2210/2025 · OPERAÇÃO PONTO FARMA', 540, 170);
+
+      // Carimbo CULPADA
+      g.save();
+      g.translate(540, 290);
+      g.rotate(-0.08);
+      g.strokeStyle = '#f09595';
+      g.lineWidth = 6;
+      g.strokeRect(-165, -46, 330, 92);
+      g.fillStyle = '#f09595';
+      g.font = '700 54px "IBM Plex Mono", monospace';
+      g.fillText('CULPADA', 0, 18);
+      g.restore();
+
+      g.fillStyle = '#fde4a4';
+      g.font = '700 66px "Barlow Condensed", sans-serif';
+      g.fillText('VOCÊ ROUBOU O', 540, 465);
+      g.fillText('CORAÇÃO DO KEVIN', 540, 540);
+
+      g.fillStyle = '#e6dfd3';
+      g.font = 'italic 32px Georgia, serif';
+      g.fillText('E saiu da farmácia sem passar no caixa —', 540, 615);
+      g.fillText('nem deixou recibo.', 540, 660);
+
+      // Divisor
+      g.strokeStyle = 'rgba(235, 196, 110, 0.4)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(190, 720);
+      g.lineTo(890, 720);
+      g.stroke();
+
+      g.textAlign = 'left';
+      g.font = '600 24px "IBM Plex Mono", monospace';
+      g.fillStyle = '#e5be6a';
+      g.fillText('SUSPEITA PRINCIPAL:', 130, 795);
+      g.fillStyle = '#faf0e0';
+      g.font = '400 30px "IBM Plex Sans", sans-serif';
+      g.fillText('Iara (Atendente da Ponto Farma)', 130, 840);
+
+      g.font = '600 24px "IBM Plex Mono", monospace';
+      g.fillStyle = '#e5be6a';
+      g.fillText('PROVA Nº 001:', 130, 915);
+      g.fillStyle = '#faf0e0';
+      g.font = '400 30px "IBM Plex Sans", sans-serif';
+      g.fillText('Uma simples manteiga de cacau', 130, 960);
+
+      g.font = '600 24px "IBM Plex Mono", monospace';
+      g.fillStyle = '#e5be6a';
+      g.fillText('SENTENÇA:', 130, 1035);
+      g.fillStyle = '#faf0e0';
+      g.font = '400 28px "IBM Plex Sans", sans-serif';
+      g.fillText('Prisão perpétua ao lado do Kevin (sem fiança).', 130, 1080);
+
+      g.textAlign = 'center';
+      g.fillStyle = '#fde4a4';
+      g.font = '700 48px "Barlow Condensed", sans-serif';
+      g.fillText('27 DE OUTUBRO DE 2025', 540, 1190);
+      g.fillStyle = '#d6c5ab';
+      g.font = '500 22px "IBM Plex Mono", monospace';
+      g.fillText('CASO ENCERRADO · HISTÓRIA EM ANDAMENTO', 540, 1236);
+
+      try {
+        const link = document.createElement('a');
+        link.download = 'comprovante-bo-2210-kevin-e-iara.png';
+        link.href = c.toDataURL('image/png');
+        link.click();
+        toast('Comprovante do BO 2210 salvo!');
+      } catch (e) {
+        toast('Não foi possível baixar a imagem neste navegador.');
+      }
+    }
+
     const boReply = document.getElementById('bo-verdict-reply');
     const confessBtn = document.getElementById('btn-bo-confess');
     if (confessBtn && boReply && bo) {
       confessBtn.addEventListener('click', function () {
+        s.report.boStatus = 'confessed';
+        State.save();
         Audio.playStamp();
         Audio.playSuccess();
         boReply.hidden = false;
         boReply.className = 'feedback-box is-ok';
         boReply.textContent = bo.confessResponse;
+        confessBtn.disabled = true;
+        confessBtn.textContent = 'Confissão Registrada';
         toast('Confissão registrada no BO 2210!');
       });
     }
@@ -644,12 +827,22 @@
     const bailBtn = document.getElementById('btn-bo-bail');
     if (bailBtn && boReply && bo) {
       bailBtn.addEventListener('click', function () {
+        s.report.boStatus = 'bail_denied';
+        State.save();
         Audio.playError();
         Audio.vibrate([30, 25, 30]);
         boReply.hidden = false;
         boReply.className = 'feedback-box is-error';
         boReply.textContent = bo.bailResponse;
         toast('Fiança negada pelo tribunal.');
+      });
+    }
+
+    const dlBtn = document.getElementById('btn-bo-download');
+    if (dlBtn) {
+      dlBtn.addEventListener('click', function () {
+        Audio.playButton('primary');
+        downloadBOCertificate();
       });
     }
   }
@@ -1166,8 +1359,31 @@
     State.reset();
     if (els.settingsDialog.open) els.settingsDialog.close();
     toast('Investigação reiniciada.');
-    navigate('hub');
+    syncChrome();
+    runBootSequence();
   });
+
+  // Easter egg: tocar 5x no selo 2210 do topo
+  let badgeTaps = 0;
+  let badgeTimer = null;
+  const brandBadge = document.querySelector('.brand-badge');
+  if (brandBadge) {
+    brandBadge.addEventListener('click', function (ev) {
+      badgeTaps += 1;
+      clearTimeout(badgeTimer);
+      badgeTimer = setTimeout(function () { badgeTaps = 0; }, 2200);
+      if (badgeTaps >= 5) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        badgeTaps = 0;
+        const eg = DATA.EASTER_EGGS.badge;
+        State.unlockEasterEgg('badge');
+        Audio.playSuccess();
+        showUnlockBanner(eg.code, eg.title);
+        toast(eg.text);
+      }
+    });
+  }
 
   wireDialogDismiss(els.evDialog);
   wireDialogDismiss(els.settingsDialog);

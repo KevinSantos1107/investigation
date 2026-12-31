@@ -79,21 +79,32 @@ window.OP2210.Art = {
       </svg>`;
   },
 
-  /** Fachada real da farmácia (Capítulo 1 — FOTO-102) com filtro interativo */
-  facadeSVG: function (enhanced) {
+  /** Fachada real da farmácia (Capítulo 1 — FOTO-102) com contraste deslizável (0..100) */
+  facadeSVG: function (levelOrEnhanced) {
+    const level = typeof levelOrEnhanced === 'number'
+      ? Math.max(0, Math.min(100, levelOrEnhanced))
+      : levelOrEnhanced ? 100 : 0;
+    const t = level / 100;
+    const brightness = (0.24 + t * 0.82).toFixed(2);
+    const contrast = (0.68 + t * 0.42).toFixed(2);
+    const grayscale = (0.92 - t * 0.92).toFixed(2);
+    const blur = (2.6 - t * 2.6).toFixed(2);
+    const vigOpacity = (0.95 - t * 0.65).toFixed(2);
+    const revealed = level >= 70;
     return `
-      <div class="facade-photo-wrap ${enhanced ? 'is-enhanced' : 'is-obscured'}">
+      <div class="facade-photo-wrap ${revealed ? 'is-enhanced' : 'is-obscured'}">
         <img
           src="assets/fachada-ponto-farma.jpg"
           alt="Fotografia parcial da fachada do estabelecimento investigado"
           class="facade-photo-img"
+          style="filter:brightness(${brightness}) contrast(${contrast}) grayscale(${grayscale}) blur(${blur}px);"
           loading="eager"
           decoding="async"
         />
-        <div class="facade-vig" aria-hidden="true"></div>
+        <div class="facade-vig" style="opacity:${vigOpacity};" aria-hidden="true"></div>
         <div class="facade-hud" aria-hidden="true">
           <span class="facade-hud-tl">REC · FOTO-102 · 17:58</span>
-          <span class="facade-hud-br">${enhanced ? 'FILTRO: CONTRASTE +85% · LEGÍVEL' : 'ORIGINAL · BAIXA ILUMINAÇÃO'}</span>
+          <span class="facade-hud-br">CONTRASTE: ${level}% ${revealed ? '· LEGÍVEL' : '· ESCURO'}</span>
         </div>
         <div class="facade-corners" aria-hidden="true"></div>
       </div>`;
@@ -157,11 +168,18 @@ window.OP2210.Art = {
       </div>`;
   },
 
-  /** Mapa de rota aérea Brasil -> Estados Unidos (Capítulo 6) */
-  flightMapSVG: function (visitedNodes) {
+  /** Mapa de rota aérea Brasil -> Estados Unidos (Capítulo 6) com avião animado */
+  flightMapSVG: function (visitedNodes, activeNodeId) {
     function nodeCls(id) {
       return visitedNodes.includes(id) ? 'map-node is-visited' : 'map-node';
     }
+    const planePos = {
+      trip: { x: 426, y: 164, rot: -150 },
+      farewell: { x: 348, y: 186, rot: -145 },
+      distance: { x: 198, y: 104, rot: -115 },
+      reunion: { x: 390, y: 226, rot: 25 }
+    };
+    const pp = planePos[activeNodeId] || planePos.trip;
     return `
       <svg class="flight-map" viewBox="0 0 560 280" width="100%" role="img" aria-label="Mapa da rota entre Brasil e Estados Unidos">
         <defs>
@@ -189,7 +207,7 @@ window.OP2210.Art = {
         <path d="M352,182 Q278,52 198,96" fill="none" stroke="#e5be6a" stroke-width="2.2" stroke-dasharray="6 5"/>
         <path d="M196,112 Q266,226 376,224" fill="none" stroke="#f0cc84" stroke-width="1.6" stroke-dasharray="3 5" opacity="0.72"/>
 
-        <text x="292" y="138" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#ecc982">5 MESES · DISTÂNCIA</text>
+        <text x="292" y="150" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#ecc982">5 MESES · DISTÂNCIA</text>
 
         <g class="${nodeCls('trip')}" data-node="trip" role="button" tabindex="0">
           <circle cx="426" cy="164" r="13" fill="#1a1712" stroke="#e5be6a" stroke-width="2"/>
@@ -213,6 +231,11 @@ window.OP2210.Art = {
           <circle cx="390" cy="226" r="13" fill="#1a1712" stroke="#f0cc84" stroke-width="2"/>
           <text x="390" y="230" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#f3e5c7">4</text>
           <text x="442" y="230" text-anchor="start" font-family="IBM Plex Mono, monospace" font-size="9" fill="#f5deb0">REENCONTRO</text>
+        </g>
+
+        <!-- Marcador de avião que desliza suavemente entre os pontos -->
+        <g class="map-plane" style="transform:translate(${pp.x}px, ${pp.y - 22}px) rotate(${pp.rot}deg);">
+          <path d="M10 0 L-4 -5 L-1 -1 L-8 -3 L-8 3 L-1 1 L-4 5 Z" fill="#fde3a0" stroke="#2d1f0d" stroke-width="0.9"/>
         </g>
       </svg>`;
   },

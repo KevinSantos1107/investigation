@@ -3160,6 +3160,228 @@ html:has(dialog[open]) {
   justify-content: center;
 }
 
+/* Novas microinterações: badges NOVO, patente, slider, chat, avião e áudio ao vivo */
+.nav-new-dot {
+  position: absolute;
+  top: 8px;
+  right: calc(50% - 26px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 8px rgba(212, 106, 106, 0.85);
+}
+
+@media (min-width: 900px) {
+  .nav-new-dot {
+    position: static;
+    margin-left: 0.35rem;
+  }
+}
+
+.hub-rank-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+  padding-top: 0.72rem;
+  border-top: 1px dashed var(--line);
+}
+
+.contrast-slider-box {
+  margin: 0.65rem 0 0.8rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-border);
+  background: rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.contrast-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.contrast-range {
+  width: 100%;
+  height: 36px;
+  accent-color: #e5be6a;
+  cursor: pointer;
+}
+
+.scene-discovery-bar {
+  margin-top: 0.75rem;
+  padding: 0.68rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.waveform-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-bottom: 0.4rem;
+}
+
+.waveform-play-btn {
+  min-height: 36px;
+  padding: 0.32rem 0.68rem;
+  font-size: 0.68rem;
+}
+
+.tried-digits-row {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.tried-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid rgba(212, 106, 106, 0.52);
+  background: rgba(212, 106, 106, 0.14);
+  color: #f4b2b2;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-decoration: line-through;
+}
+
+.key-btn.is-tried {
+  opacity: 0.5;
+  border-color: rgba(212, 106, 106, 0.45);
+}
+
+.terminal-display.is-dialing {
+  box-shadow: 0 0 24px rgba(235, 190, 96, 0.25);
+  border-color: var(--gold-bright);
+}
+
+.voice-meta-wrap {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.voice-progress-track {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.voice-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e59393, #f8c2c2);
+  transition: width 0.12s linear;
+}
+
+.voice-time {
+  color: #f4b8b8;
+  text-align: right;
+}
+
+/* Chat realista no Capítulo 5 */
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(8, 10, 14, 0.52);
+  border: 1px solid var(--line);
+}
+
+.chat-bubble {
+  max-width: 86%;
+  padding: 0.55rem 0.78rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.42;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: fadeUp 0.3s ease forwards;
+}
+
+.chat-bubble p {
+  margin: 0.18rem 0;
+  color: var(--ink-main);
+}
+
+.chat-bubble.is-a {
+  align-self: flex-end;
+  background: rgba(224, 179, 92, 0.18);
+  border: 1px solid var(--gold-border);
+  border-bottom-right-radius: 3px;
+}
+
+.chat-bubble.is-b {
+  align-self: flex-start;
+  background: rgba(44, 52, 68, 0.7);
+  border: 1px solid rgba(160, 178, 205, 0.25);
+  border-bottom-left-radius: 3px;
+}
+
+.chat-who {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: var(--gold-bright);
+  text-transform: uppercase;
+}
+
+.chat-time {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: var(--ink-muted);
+  text-align: right;
+}
+
+/* Avião animado no mapa do Capítulo 6 */
+.map-plane {
+  transition: transform 0.9s cubic-bezier(0.32, 0.08, 0.24, 1);
+  filter: drop-shadow(0 2px 6px rgba(253, 227, 160, 0.65));
+}
+
+/* Cartões clicáveis na aba Arquivos */
+.file-card-btn {
+  width: 100%;
+  text-align: left;
+  transition: border-color 0.2s ease, transform 0.12s ease;
+}
+
+.file-card-btn:hover {
+  border-color: var(--gold-bright);
+  transform: translateY(-1px);
+}
+
+.file-card-btn.is-interactive {
+  border-color: var(--gold-border);
+}
+
+.file-open-cta {
+  display: inline-block;
+  margin-top: 0.45rem;
+}
+
 /* Callback visual sutil da manteiga de cacau em capítulos posteriores */
 .cocoa-callback {
   display: inline-flex;

@@ -430,10 +430,15 @@ window.OP2210.DATA = {
       code: 'MSG-501',
       title: 'Primeiro Contato Efetivado',
       tag: 'PÓS-CORREÇÃO',
+      type: 'chat',
+      messages: [
+        { from: 'a', time: '19:42', text: 'Oi... sobre aquela manteiga de cacau: dessa vez eu anotei o número certo.' },
+        { from: 'b', time: '19:45', text: 'HAHAHAHA finalmente! Já tava achando que você tinha errado de farmácia.' },
+        { from: 'a', time: '19:46', text: 'De farmácia não errei. Só da digitação mesmo.' },
+        { from: 'b', time: '19:48', text: 'Ainda bem que você não desistiu.' }
+      ],
       body: [
-        'Após corrigir o único dígito divergente do registro, o contato finalmente chegou ao destino.',
-        '"Oi... sobre aquela manteiga de cacau: dessa vez eu anotei o número certo."',
-        'A resposta veio pouco tempo depois, com tom leve e bem-humorado.'
+        'Após corrigir o único dígito divergente do registro, o contato finalmente chegou ao destino.'
       ]
     },
     {
@@ -441,9 +446,15 @@ window.OP2210.DATA = {
       code: 'MSG-502',
       title: 'Aproximação Gradual',
       tag: 'CONVERSAS',
+      type: 'chat',
+      messages: [
+        { from: 'b', time: '21:10', text: 'E aí, a manteiga de cacau pelo menos funcionou?' },
+        { from: 'a', time: '21:11', text: 'Funcionou melhor do que eu planejei. Tô falando com você.' },
+        { from: 'b', time: '21:12', text: 'Tá ficando perigoso esse seu argumento.' },
+        { from: 'a', time: '21:13', text: 'Então vamos resolver isso pessoalmente essa semana?' }
+      ],
       body: [
-        'Os registros mostram mensagens cada vez mais frequentes nos dias seguintes.',
-        'Assuntos cotidianos, risadas e curiosidade mútua indicam transição rápida de conhecidos para algo próximo.'
+        'Os registros mostram mensagens cada vez mais frequentes nos dias seguintes, com risadas e curiosidade mútua.'
       ]
     },
     {
@@ -491,6 +502,8 @@ window.OP2210.DATA = {
       code: 'DOC-601',
       title: 'Aviso da Viagem aos EUA',
       period: '2 semanas antes do embarque',
+      dayLabel: 'T - 14 DIAS',
+      stampText: 'ROTA CONFIRMADA',
       shortTitle: 'Viagem',
       summary:
         'Indivíduo A comunica oficialmente o intercâmbio de 5 meses nos Estados Unidos. A Atendente B hesita a princípio, pondera o impacto da distância, mas logo decide apoiar.'
@@ -501,6 +514,8 @@ window.OP2210.DATA = {
       code: 'LOG-603',
       title: 'Despedida no Aeroporto',
       period: 'Dia do embarque',
+      dayLabel: 'DIA 001 / 150',
+      stampText: 'EMBARQUE AUTORIZADO',
       shortTitle: 'Despedida',
       summary:
         'Registro do embarque internacional. Antes de cruzar o portão, o Indivíduo A diz "te amo" pela primeira vez à Atendente B.'
@@ -511,6 +526,8 @@ window.OP2210.DATA = {
       code: 'MSG-602',
       title: 'Período à Distância',
       period: 'Durante os 5 meses',
+      dayLabel: 'DIAS 002 — 149',
+      stampText: 'SINAL MANTIDO',
       shortTitle: 'Período à distância',
       summary:
         'Fusos horários diferentes, saudade constante e troca frequente de mensagens. Apesar da rotina distinta, o vínculo permaneceu firme do início ao fim.'
@@ -521,6 +538,8 @@ window.OP2210.DATA = {
       code: 'REL-604',
       title: 'Retorno e Surpresa',
       period: 'Após 5 meses',
+      dayLabel: 'DIA 150 / 150',
+      stampText: 'REENCONTRO CONFIRMADO',
       shortTitle: 'Reencontro',
       summary:
         'No dia do retorno, a Atendente B escondeu-se propositalmente para surpreender o Indivíduo A no reencontro. O gesto confirmou a continuidade da relação.'
@@ -570,7 +589,7 @@ window.OP2210.DATA = {
   DOC_UNLOCK_MAP: {
     1: [
       { code: 'DOC-101', title: 'Relatório de Ocorrência (Incompleto)', chapter: 1, tag: 'LOCAL', text: 'Janela de horário 17h40–18h20, fachada escura com cruz luminosa à esquerda e nome terminando em "F...MA".' },
-      { code: 'FOTO-102', title: 'Fotografia Parcial da Fachada', chapter: 1, tag: 'VISUAL', text: 'Letreiro parcialmente visível indicando "P_NTO F_RMA" e horário "ABERTO ATÉ 22H".' },
+      { code: 'FOTO-102', title: 'Fotografia Parcial da Fachada', chapter: 1, tag: 'VISUAL', interactive: 'facade-photo', text: 'Letreiro parcialmente visível indicando "PONTO FARMA" e horário "ABERTO ATÉ 22H".' },
       { code: 'LOG-103', title: 'Registro de Localização', chapter: 1, tag: 'GPS', text: 'Entrada às 17:52 no setor comercial. Cruzamento descartou Drogaria Sol Nascente (fecha às 17h30).' },
       { code: 'DEP-104', title: 'Depoimento Parcial', chapter: 1, tag: 'BALCÃO', text: 'Atendente B posicionada atrás do balcão principal próximo ao expositor de cuidado pessoal.' },
       { code: 'DOC-105', title: 'Drogaria Sol Nascente [DESCARTADA]', chapter: 1, tag: 'PISTA FALSA', text: 'Horário e fachada incompatíveis com o evento real. Pista arquivada e descartada.' }
@@ -580,10 +599,11 @@ window.OP2210.DATA = {
       { code: 'NOTA-202', title: 'Registro de Horário (17:58)', chapter: 2, tag: 'SECUNDÁRIA', text: 'Relógio interno confirma convergência com o LOG-103.' }
     ],
     3: [
-      { code: 'REC-301', title: 'Transcrição de Áudio Restaurada', chapter: 3, tag: 'ÁUDIO', text: '"Eu não vim aqui para pegar a manteiga de cacau... vim para pegar seu número."' }
+      { code: 'REC-301', title: 'Transcrição de Áudio Restaurada', chapter: 3, tag: 'ÁUDIO', interactive: 'rec-301', text: '"Eu não vim aqui para pegar a manteiga de cacau... vim para pegar seu número."' }
     ],
     4: [
-      { code: 'LOG-401', title: 'Registro Telefônico Recuperado', chapter: 4, tag: 'CONTATO', text: 'Número (31) 98971-7218 recuperado. Erro de anotação cometido exclusivamente pelo Indivíduo A.' }
+      { code: 'LOG-401', title: 'Registro Telefônico Recuperado', chapter: 4, tag: 'CONTATO', text: 'Número (31) 98971-7218 recuperado. Erro de anotação cometido exclusivamente pelo Indivíduo A.' },
+      { code: 'LOG-403', title: 'Gravação de Linha Errada', chapter: 4, tag: 'ÁUDIO', interactive: 'wrong-audio', text: 'Registro preservado da tentativa com o dígito errado: a pessoa do outro lado confirmou que não esteve na farmácia.' }
     ],
     5: [
       { code: 'MSG-501', title: 'Primeiras Mensagens', chapter: 5, tag: 'CONTATO', text: 'Após correção do dígito, o diálogo ganhou fluidez rapidamente.' },
@@ -594,6 +614,24 @@ window.OP2210.DATA = {
       { code: 'LOG-603', title: 'Registro de Embarque', chapter: 6, tag: 'AEROPORTO', text: 'Despedida com a frase "te amo" registrada pela primeira vez antes do embarque.' },
       { code: 'REL-604', title: 'Relato do Reencontro', chapter: 6, tag: 'RETORNO', text: 'Atendente B escondeu-se para surpreender o Indivíduo A no retorno.' }
     ]
+  },
+
+  EASTER_EGGS: {
+    clock: {
+      code: 'NOTA SECRETA · RELÓGIO',
+      title: '17:58 — Hora de Ouro',
+      text: 'Você clicou 5 vezes no relógio! Nota do plantão: às 17:58 alguém decidiu entrar numa farmácia só pra inventar desculpa de conversa. Pontualidade impecável pro destino.'
+    },
+    badge: {
+      code: 'NOTA SECRETA · ARQUIVO 2210',
+      title: 'Curiosidade de Perito',
+      text: 'Você achou um registro escondido do plantão! Consta no sistema: "a melhor investigação é aquela que faz a investigadora sorrir no final."'
+    },
+    allItems: {
+      code: 'CONQUISTA · VARREDURA 8/8',
+      title: 'Olhar Clínico',
+      text: 'Você checou literalmente cada canto da farmácia Ponto Farma! Nada escapa dessa investigação.'
+    }
   },
 
   /* ---------------- RELATÓRIO FINAL (REVELAÇÃO!) ---------------- */
