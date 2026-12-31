@@ -1182,6 +1182,23 @@
     runFinalTransitionSequence: runFinalTransitionSequence
   };
 
+  /* Bloqueio de zoom (pinça no iOS/Android e Ctrl+scroll no desktop) */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evtName) {
+    document.addEventListener(evtName, function (ev) {
+      ev.preventDefault();
+    }, { passive: false });
+  });
+  document.addEventListener('touchmove', function (ev) {
+    if (ev.touches && ev.touches.length > 1) {
+      ev.preventDefault();
+    }
+  }, { passive: false });
+  document.addEventListener('wheel', function (ev) {
+    if (ev.ctrlKey) {
+      ev.preventDefault();
+    }
+  }, { passive: false });
+
   /* Pré-carregamento silencioso para troca de capítulos sem piscar imagem */
   function preloadAssets() {
     [
